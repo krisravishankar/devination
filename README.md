@@ -35,7 +35,7 @@ Restart your assistant, enable the local MCP server if prompted and ask it
 
 > Use Devination to read my last six months.
 
-Open the private browser link on the same computer. Choose **1, 3, 6 or 12 months** and the sources to include. Select **Reveal my cards**. Explore your habits and unlock badges, then draw your past, present and future. Both print formats include three personal facts, from your longest “boss battle” to the number of prompts you tried with multiple assistants. Preview them before saving. Save your favorite card as a 1080 × 1920 PNG or take the full spread at 1800 × 1200.
+Open the private browser link on the same computer. Choose **1, 3, 6 or 12 months** and the sources to include. Select **Reveal my cards**. Explore your habits and unlock badges, then draw your past, present and future. Both print formats include three facts and a bonus from your sessions. **Your comeback line** highlights a common phrase you repeatedly open follow-ups with. If there’s no match, you’ll see your quickest follow-up or how much you wrote. **Remix fortunes** picks new card quotes and punchlines without changing your cards or facts. Save your favorite card as a 1080 × 1920 PNG or take the full spread at 1800 × 1200.
 
 For the demo, close the source picker and choose **Try demo**. It uses fictional sessions.
 
@@ -52,9 +52,12 @@ For the demo, close the source picker and choose **Try demo**. It uses fictional
 
 - Select **History** to see the first and last observed prompts per source. A gap can mean inactivity, deletion or missing local history. The reading cannot restore prior sessions or include another device's unsynced activity. Cloud-only chats, inline completions, billing and token quotas are outside this version.
 - Each user turn is counted once per source, session, timestamp and normalized prompt. The reader skips known system wrappers, assistant replies, tool results and marked sidechain sessions. Local record formats can change. Unsupported records can be skipped. Only import your own session files.
-- Each rolling window ends now, starts the selected number of calendar months ago and is split into two equal time spans. A deterministic score combines prompt length, night activity, task keywords, tool hints, technologies and patterns across assistants. The highest score in each half determines past and present. The same card can win twice. If one half has no records the app explicitly uses the available period as a fallback.
-- The forecast favors a different card whose signals are growing. It is a fictional fortune. Keyword scoring favors English, and task indicators include mentions of tests or releases regardless of success. The cards, badges and jokes are for entertainment.
+- Each rolling window ends now, starts the selected number of calendar months ago and is split into two equal time spans. A deterministic score combines prompt length, night activity, task keywords, tool hints, technologies and patterns across assistants. The three cards are always distinct. Present takes the top recent match and Past takes the best remaining earlier match. When one half has no prompts the observed half gets first choice and the other draw is labeled symbolic.
+- The forecast favors the remaining card with the strongest rising signals. It is a fictional fortune. Keyword scoring favors English, and task indicators include mentions of tests or releases regardless of success. The cards, badges and jokes are for entertainment.
 - Night means 10 PM through 4:59 AM local time. A short prompt contains at most eight words. The Council counts distinct normalized prompts of at least six words seen in multiple assistants. Whitespace and case are ignored.
+
+- The bonus counts only repeat openings from a fixed list of common phrases in the same conversation as an earlier prompt. It never copies arbitrary text. A quick follow-up is the smallest positive gap below one hour between consecutive user prompts in the same thread. If neither applies, the word count uses 250 words per estimated page.
+- The 12 cards have six fortunes each. The selected text stays the same while you browse and export. Remix switches all three fortunes and punchlines.
 
 ## Data flow
 

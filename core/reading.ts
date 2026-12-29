@@ -1,5 +1,5 @@
 import { deck, services, sources, type CardId, type Period, type Service } from './deck'
-import { turn, type Task, type Turn } from './parse'
+import { comebacks, turn, type Task, type Turn } from './parse'
 export function startAt(end: number, months: Period) {
   const date = new Date(end)
   const day = date.getDate()
@@ -161,6 +161,50 @@ function badges(s: Stats) {
   ]
   return v.map(([name, rule, earned]) => ({ name, rule, earned }))
 }
+// Only count follow-ups inside one assistant, thread and selected window.
+function highlight(turns: Turn[]) {
+  const latest = new Map<string, number>()
+  const counts = comebacks.map(() => 0)
+  let fastest = Infinity,
+    words = 0
+  for (const t of turns) {
+    words += t.words
+    const key = t.s + '/' + t.id
+    const prev = latest.get(key)
+    if (prev !== undefined) {
+      if (t.opening >= 0 && t.opening < counts.length) counts[t.opening]++
+      if (t.at > prev) fastest = Math.min(fastest, t.at - prev)
+    }
+    latest.set(key, t.at)
+  }
+  const hits = Math.max(...counts)
+  if (hits >= 2) {
+    const phrase = comebacks[counts.indexOf(hits)]
+    return {
+      title: 'Your comeback line',
+      detail: '“' + phrase + '” opened ' + hits.toLocaleString('en-US') + ' follow-ups.',
+    }
+  }
+  if (fastest < 3600000) {
+    const seconds = Math.round(fastest / 1000)
+    const gap =
+      seconds === 0
+        ? 'under a second'
+        : seconds < 60
+          ? seconds + ' second' + (seconds === 1 ? '' : 's')
+          : Math.floor(seconds / 60) + ' min ' + (seconds % 60) + ' sec'
+    return { title: 'Quick draw', detail: 'Your fastest follow-up took ' + gap + '.' }
+  }
+  return {
+    title: 'Your collected works',
+    detail:
+      words >= 500
+        ? 'About ' +
+          Math.round(words / 250).toLocaleString('en-US') +
+          ' pages of prompts at 250 words a page.'
+        : words + ' word' + (words === 1 ? '' : 's') + ' of prompts. Every epic starts somewhere.',
+  }
+}
 export function reading(
   raw: Turn[],
   months: Period,
@@ -190,8 +234,10 @@ export function reading(
     present = stats(turns.filter((t) => t.at >= mid))
   const earlier = profiles(past.n ? past : summary),
     newer = profiles(present.n ? present : summary)
-  const a = best(earlier),
-    b = best(newer)
+  // Reserve the strongest card for the present. When only past history exists,
+  // let the observed half choose first and label the other draw as symbolic.
+  const b = best(newer, !present.n ? [best(earlier)] : [])
+  const a = best(earlier, [b])
   const forecast = profiles(summary)
   for (const id of deck) forecast[id][0] = newer[id][0] + 0.65 * (newer[id][0] - earlier[id][0])
   const c = best(forecast, [a, b])
@@ -201,7 +247,9 @@ export function reading(
       id: a,
       title: 'Past',
       evidence: past.n
-        ? earlier[a][1]
+        ? (best(earlier) === b
+            ? 'Your strongest pattern continues in the present. Another past signal — '
+            : '') + earlier[a][1]
         : 'No prompts in the first half. A symbolic draw from the available history.',
     },
     {
@@ -209,7 +257,7 @@ export function reading(
       title: 'Present',
       evidence: present.n
         ? newer[b][1]
-        : 'No prompts in the second half. This card reflects your available history.',
+        : 'No prompts in the second half. A symbolic draw from another pattern in your history.',
     },
     {
       id: c,
@@ -230,6 +278,7 @@ export function reading(
     unknown,
     summary,
     spread,
+    highlight: highlight(turns),
     badges: badges(summary),
     coverage,
     counts: [past.n, present.n],

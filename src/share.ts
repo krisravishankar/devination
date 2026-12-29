@@ -1,4 +1,4 @@
-import { printFacts } from '../core/facts'
+import type { Edition } from '../core/fortunes'
 import type { Reading } from '../core/reading'
 import { cards, duration, type CardId } from '../core/deck'
 import { art } from './visuals'
@@ -12,11 +12,11 @@ function save(blob: Blob, name: string) {
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
-export async function exportPng(r: Reading, index: number | null, demo: boolean) {
+export async function exportPng(r: Reading, index: number | null, demo: boolean, edition: Edition) {
   const single = index !== null
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d')!
-  const facts = printFacts(r.summary)
+  const { facts, quotes } = edition
   const awards = r.badges.filter((b) => b.earned)
   const w = (canvas.width = single ? 1080 : 1800),
     h = (canvas.height = single ? 1920 : 1200)
@@ -138,24 +138,34 @@ export async function exportPng(r: Reading, index: number | null, demo: boolean)
   label(metadata.join('    ·    ').toUpperCase(), w / 2, single ? 154 : 129, '400 28px "DM Sans Variable"')
   if (single) {
     const item = r.spread[index]
-    await card(item.id, 270, 196, 540)
-    label(item.title + '   ✦   ' + cards[item.id][2], 540, 1170, '600 37px Cinzel', gold)
+    await card(item.id, 290, 190, 500)
+    label(item.title + '   ✦   ' + cards[item.id][2], 540, 1084, '600 37px Cinzel', gold)
+    label(r.highlight.title.toUpperCase(), 540, 1137, '600 25px Cinzel', gold)
+    label(r.highlight.detail, 540, 1179, '400 32px "DM Sans Variable"', cream, 912)
     frame(73, 1204, 934, 470, 18, '#a4845a', 1.6, '#160c20e8')
     facts.forEach((fact, j) => factRow(fact, 540, 1261 + 143 * j, 880))
-    lines('“' + cards[item.id][6] + '”', 1738, 46, 908)
+    lines('“' + quotes[index] + '”', 1738, 46, 908)
   } else {
     for (const [j, t] of r.spread.entries()) {
       const x = 420 + j * 480
-      label(t.title.toUpperCase(), x, 198, '600 28px Cinzel', gold)
-      await card(t.id, x - 174, 223, 348)
+      label(t.title.toUpperCase(), x, 177, '600 28px Cinzel', gold)
+      await card(t.id, x - 174, 196, 348)
     }
-    frame(88, 847, 1624, 181, 18, '#a4845a', 1.6, '#160c20ed')
+    label(
+      r.highlight.title.toUpperCase() + '   ✦   ' + r.highlight.detail,
+      900,
+      840,
+      '400 34px "DM Sans Variable"',
+      gold,
+      1580,
+    )
+    frame(88, 873, 1624, 165, 18, '#a4845a', 1.6, '#160c20ed')
     facts.forEach((fact, j) => {
       const x = 360 + 540 * j
-      if (j) rule(x - 270, 877, x - 270, 998)
-      factRow(fact, x, 906, 497)
+      if (j) rule(x - 270, 894, x - 270, 1017)
+      factRow(fact, x, 924, 497)
     })
-    lines('“' + cards[r.spread[2].id][6] + '”', 1102, 44, 1560)
+    lines('“' + quotes[2] + '”', 1102, 44, 1560)
   }
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw Error('No image')

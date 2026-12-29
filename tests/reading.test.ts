@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Reader, turn } from '../core/parse'
 import { demo, reading, startAt } from '../core/reading'
-import { sources, periods, deck } from '../core/deck'
+import { composeEdition, fortunes } from '../core/fortunes'
+import { sources, periods, deck, cards } from '../core/deck'
 import { scan } from '../app/scan'
 
 const now = +new Date(2026, 11, 29, 16)
@@ -177,4 +178,58 @@ test('print facts reflect filtered history and never echo prompt content', () =>
   assert.ok(!solo.some((f) => f.title === 'The council'))
   assert.equal(solo[0].title, 'One and done')
   assert.deepEqual(printFacts(reading([], 1, sources, now).summary), [])
+})
+
+test('even identical halves, missing halves and tiny histories produce three different cards', () => {
+  const first = turn('claude', 'day1', +new Date(2026, 11, 4, 23), 'Debug this issue')
+  const last = turn('claude', 'day2', +new Date(2026, 11, 28, 23), 'Debug this issue')
+  for (const events of [[first, last], [first], [last], []]) {
+    const r = reading(events, 1, sources, now)
+    assert.equal(new Set(r.spread.map((x) => x.id)).size, 3)
+    if (events.length) assert.equal(r.spread[events.includes(last) ? 1 : 0].id, 'tower')
+  }
+})
+test('only repeated, recognized follow-ups qualify for a comeback line', () => {
+  const event = (id: string, n: number, msg: string) => turn('codex', id, at + n * 1000, msg)
+  const first = event('a', 0, 'Try again')
+  const second = event('a', 10, 'TRY AGAIN, ' + confidential)
+  const third = event('a', 20, 'Please try again!')
+  const other = event('b', 21, 'Try again')
+  const r = reading([first, second, second, third, other], 3, sources, now)
+  assert.equal(r.highlight.detail, '“Try again” opened 2 follow-ups.')
+  assert.doesNotMatch(JSON.stringify(r), /PRIVATE_CODE|alice/)
+  assert.equal(
+    reading([first, second, other], 3, sources, now).highlight.detail,
+    'Your fastest follow-up took 10 seconds.',
+  )
+  assert.equal(reading([first, other], 3, sources, now).highlight.title, 'Your collected works')
+  const privateText = reading(
+    [first, event('a', 2, confidential), event('a', 3, confidential)],
+    3,
+    sources,
+    now,
+  )
+  assert.doesNotMatch(JSON.stringify(privateText), /PRIVATE_CODE|alice/)
+  assert.equal(privateText.highlight.title, 'Quick draw')
+})
+test('mixing changes the three quotes and quips, never the facts or underlying card scores', () => {
+  const all = deck.flatMap((id) => [cards[id][6], ...fortunes[id]])
+  assert.equal(all.length, 72)
+  assert.equal(new Set(all).size, 72)
+  for (const m of periods) {
+    const r = demo(m, sources, now)
+    const original = structuredClone(r)
+    let before = composeEdition(r)
+    for (let pass = 0; pass < 12; pass++) {
+      const after = composeEdition(r, before)
+      for (const [i, slot] of r.spread.entries()) {
+        assert.notEqual(after.quotes[i], before.quotes[i])
+        assert.ok([cards[slot.id][6], ...fortunes[slot.id]].includes(after.quotes[i]))
+        assert.notEqual(after.facts[i].quip, before.facts[i].quip)
+        assert.equal(after.facts[i].detail, before.facts[i].detail)
+      }
+      before = after
+    }
+    assert.deepEqual(r, original)
+  }
 })

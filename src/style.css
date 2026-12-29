@@ -1546,3 +1546,41 @@ blockquote {
     border-top: 1px solid var(--line);
   }
 }
+.highlight {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: center;
+  align-items: center;
+  margin: 22px auto 12px;
+}
+.highlight strong {
+  color: var(--gold);
+  font: 600 16px var(--caps);
+}
+.highlight + .printed-facts {
+  margin-top: 12px;
+}
+.quote-preview {
+  max-width: 740px;
+  margin: 16px auto 0;
+  text-wrap: balance;
+}
+.quote-preview p {
+  font: italic 500 22px/1.35 var(--serif);
+  margin-top: 7px;
+}
+.quote-preview b {
+  font: 600 13px 'DM Sans Variable';
+  color: var(--gold);
+  margin-right: 7px;
+}
+.remix {
+  margin-top: 16px;
+  padding: 8px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.remix:hover {
+  background: #382445;
+}

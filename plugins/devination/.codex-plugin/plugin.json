@@ -1,6 +1,6 @@
 {
   "name": "devination",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A private developer tarot reading for your AI coding sessions.",
   "skills": "./skills/",
   "mcpServers": "./codex.mcp.json",

@@ -6,6 +6,7 @@ import {
   Check,
   Download,
   RotateCcw,
+  Shuffle,
   Star as Badge,
   LockKeyhole,
   Layers,
@@ -14,7 +15,7 @@ import {
 import type { Reading } from '../core/reading'
 import { cards, duration, services, periods, type Period } from '../core/deck'
 import { Icon, Star, Tarot } from './visuals'
-import { printFacts } from '../core/facts'
+import { composeEdition } from '../core/fortunes'
 import { exportPng } from './share'
 type View = 'story' | 'spread' | 'share'
 type Props = {
@@ -36,7 +37,22 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
   const [copy, setCopy] = useState(false)
   const s = r.summary,
     role = r.spread[i]
-  const [, name, personality, bio, up, rev, prophecy] = cards[role.id]
+  const [, name, personality, bio, up, rev] = cards[role.id]
+  const [edition, setEdition] = useState(() => composeEdition(r))
+  const remix = (
+    <button
+      className="link remix"
+      title="New fortunes and punchlines, same cards and stats"
+      onClick={() => {
+        setEdition(composeEdition(r, edition))
+        setSaved('')
+        setCopy(false)
+      }}
+    >
+      <Shuffle size={16} />
+      Remix fortunes
+    </button>
+  )
   const find = (n: number) => {
     setSaved('')
     setI(n)
@@ -48,12 +64,14 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
     ' ✦ ' +
     r.spread.map((t) => cards[t.id][1]).join(' → ') +
     '. ' +
-    cards[r.spread[1].id][6] +
+    r.highlight.detail +
+    ' ' +
+    edition.quotes[2] +
     (fiction ? ' (Demo reading)' : '')
   async function download(full: boolean) {
     setSaved('Preparing image…')
     try {
-      await exportPng(r, full ? null : i, fiction)
+      await exportPng(r, full ? null : i, fiction, edition)
       setSaved('PNG ready · Check your downloads')
     } catch {
       setSaved('Export failed. Please try again in a current browser.')
@@ -309,7 +327,8 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
                   <b>Reversed</b> {rev}
                 </p>
               </div>
-              <blockquote>{prophecy}</blockquote>
+              <blockquote aria-live="polite">{edition.quotes[i]}</blockquote>
+              {remix}
             </motion.div>
           )}
         </section>
@@ -348,8 +367,12 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
             {copy ? <Check size={15} /> : <Copy size={15} />}
             {copy ? 'Caption copied' : 'Copy caption'}
           </button>
+          <div className="highlight">
+            <strong>{r.highlight.title}</strong>
+            <span>{r.highlight.detail}</span>
+          </div>
           <div className="printed-facts">
-            {printFacts(s).map((fact) => (
+            {edition.facts.map((fact) => (
               <div key={fact.title}>
                 <h4>{fact.title}</h4>
                 <p>
@@ -358,10 +381,21 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
               </div>
             ))}
           </div>
+          <div className="quote-preview" aria-live="polite">
+            <p>
+              <b>{role.title} card</b> “{edition.quotes[i]}”
+            </p>
+            {i !== 2 && (
+              <p>
+                <b>Full spread</b> “{edition.quotes[2]}”
+              </p>
+            )}
+          </div>
+          {remix}
           <p className="small mt-5">
             PNG · 1080 × 1920 card or 1800 × 1200 spread
             <br />
-            Both images include these facts. Your prompts stay private.
+            Remix changes the jokes and fortunes. Your stats and cards stay the same.
           </p>
         </section>
       )}

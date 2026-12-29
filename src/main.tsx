@@ -37,6 +37,7 @@ import {
 import { demo, reading, type Reading } from '../core/reading'
 import { readFiles } from '../core/parse'
 import { Fan, Icon, Logo, Ornament, Sky, Tarot } from './visuals'
+import { fortune } from '../core/fortunes'
 import { Results } from './results'
 import './style.css'
 const local = !!document.querySelector('meta[name="devination"]')
@@ -171,7 +172,8 @@ function Install() {
   )
 }
 function Detail({ id, setId, back }: { id: CardId; setId: (v: CardId) => void; back: () => void }) {
-  const [, name, role, bio, up, rev, prediction] = cards[id]
+  const [, name, role, bio, up, rev] = cards[id]
+  const [prediction] = useState(() => fortune(id))
   const nav = (d: number) => setId(deck[(deck.indexOf(id) + d + deck.length) % deck.length])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -433,7 +435,7 @@ function App() {
               </div>
             </div>
           )}
-          {panel === 'detail' && <Detail id={id} setId={setId} back={() => show('deck')} />}
+          {panel === 'detail' && <Detail key={id} id={id} setId={setId} back={() => show('deck')} />}
           {panel === 'setup' && (
             <div className="setup">
               <Ornament />

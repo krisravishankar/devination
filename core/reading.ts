@@ -1,5 +1,4 @@
 import { deck, services, sources, type CardId, type Period, type Service } from './deck'
-import { arcanaPower } from './power'
 import { turn, type Task, type Turn } from './parse'
 export function startAt(end: number, months: Period) {
   const date = new Date(end)
@@ -187,7 +186,6 @@ export function reading(
     return { source, first: subset.at(0)?.at, last: subset.at(-1)?.at, total: subset.length }
   })
   const summary = stats(turns)
-  const achievements = badges(summary)
   const past = stats(turns.filter((t) => t.at < mid)),
     present = stats(turns.filter((t) => t.at >= mid))
   const earlier = profiles(past.n ? past : summary),
@@ -236,8 +234,7 @@ export function reading(
     unknown,
     summary,
     spread,
-    badges: achievements,
-    power: arcanaPower(achievements),
+    badges: badges(summary),
     coverage,
     counts: [past.n, present.n],
   }

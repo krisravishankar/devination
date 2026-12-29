@@ -1,4 +1,3 @@
-import { arcanaPower, rankFor } from '../core/power'
 import { printFacts } from '../core/facts'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
@@ -190,27 +189,9 @@ test('even identical halves, missing halves and tiny histories produce three dif
     if (events.length) assert.equal(r.spread[events.includes(last) ? 1 : 0].id, 'tower')
   }
 })
-test('Arcana Power ranks span the full range and award one diamond per badge', () => {
-  const tiers = ['Apprentice', 'Spellcaster', 'Sorcerer', 'Archmage', 'Oracle', 'The Chosen One']
-  for (const [i, rank] of tiers.entries()) {
-    assert.equal(rankFor(20 * i), rank)
-    if (i < 5) assert.equal(rankFor(20 * i + 19), rank)
-  }
-  for (let n = 0; n <= 20; n++) {
-    const badges = Array.from({ length: 20 }, (_, i) => ({ earned: i >= 20 - n }))
-    const power = arcanaPower(badges)
-    assert.equal(power.score, n * 5)
-    assert.equal(power.diamonds, '◆'.repeat(n) + '◇'.repeat(20 - n))
-    const r = { ...reading([], 1, sources, now), power }
-    const edition = composeEdition(r)
-    assert.ok(edition.remark)
-    assert.notEqual(composeEdition(r, edition).remark, edition.remark)
-  }
-})
-
-test('Power uses only badges earned in the selected history, including zero and perfect scores', () => {
+test('badges reflect only the selected history', () => {
   const empty = reading([], 1, sources, now)
-  assert.deepEqual(empty.power, { earned: 0, score: 0, rank: 'Apprentice', diamonds: '◇'.repeat(20) })
+  assert.ok(empty.badges.every((badge) => !badge.earned))
   const events = Array.from({ length: 100 }, (_, i) => {
     const time = +new Date(2026, 10, 1 + (i % 10), 23, 0, i)
     const msg =
@@ -223,14 +204,8 @@ test('Power uses only badges earned in the selected history, including zero and 
   const perfect = reading(events, 3, sources, now)
   assert.equal(perfect.badges.length, 20)
   assert.ok(perfect.badges.every((b) => b.earned))
-  assert.deepEqual(perfect.power, {
-    earned: 20,
-    score: 100,
-    rank: 'The Chosen One',
-    diamonds: '◆'.repeat(20),
-  })
-  assert.deepEqual(reading(events, 1, sources, now).power, empty.power)
-  assert.ok(reading(events, 3, ['codex'], now).power.score < 100)
+  assert.deepEqual(reading(events, 1, sources, now).badges, empty.badges)
+  assert.ok(reading(events, 3, ['codex'], now).badges.some((badge) => !badge.earned))
 })
 test('mixing changes the three quotes and quips, never the facts or underlying card scores', () => {
   const all = deck.flatMap((id) => [cards[id][6], ...fortunes[id]])
@@ -238,12 +213,10 @@ test('mixing changes the three quotes and quips, never the facts or underlying c
   assert.equal(new Set(all).size, 72)
   for (const m of periods) {
     const r = demo(m, sources, now)
-    assert.equal(r.power.score, r.badges.filter((b) => b.earned).length * 5)
     const original = structuredClone(r)
     let before = composeEdition(r)
     for (let pass = 0; pass < 12; pass++) {
       const after = composeEdition(r, before)
-      assert.notEqual(after.remark, before.remark)
       for (const [i, slot] of r.spread.entries()) {
         assert.notEqual(after.quotes[i], before.quotes[i])
         assert.ok([cards[slot.id][6], ...fortunes[slot.id]].includes(after.quotes[i]))

@@ -59,7 +59,7 @@ for (const input of Object.keys(cli.metafile.inputs)) {
   if (name && existsSync('node_modules/' + name + '/package.json')) libs.add(name)
 }
 let notice =
-  'Devination 1.3.0 · Third-party notices\n\nAI tool icons from @lobehub/icons-static-svg © LobeHub, MIT. Trademarks belong to their respective owners. This independent tool is unaffiliated with assistant providers.\n'
+  'Devination 1.3.1 · Third-party notices\n\nAI tool icons from @lobehub/icons-static-svg © LobeHub, MIT. Trademarks belong to their respective owners. This independent tool is unaffiliated with assistant providers.\n'
 for (const name of libs) {
   const root = 'node_modules/' + name + '/'
   const license = list(root).find((k) => /^licen[sc]e(\..*)?$/i.test(k))

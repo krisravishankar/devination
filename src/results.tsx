@@ -16,7 +16,6 @@ import type { Reading } from '../core/reading'
 import { cards, duration, services, periods, type Period } from '../core/deck'
 import { Icon, Star, Tarot } from './visuals'
 import { composeEdition } from '../core/fortunes'
-import { pointsPerBadge } from '../core/power'
 import { exportPng } from './share'
 type View = 'story' | 'spread' | 'share'
 type Props = {
@@ -59,44 +58,10 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
     setI(n)
     if (!flipped.includes(n)) setFlip([...flipped, n])
   }
-  const { score, rank, diamonds, earned } = r.power
-  const power = (
-    <div className="power">
-      <div className="eyebrow">✦ &nbsp; Arcana Power &nbsp; ✦</div>
-      <div className="power-result">
-        <strong>
-          {score} <small>/ 100</small>
-        </strong>
-        <span>{rank}</span>
-      </div>
-      <div
-        className="power-meter"
-        role="meter"
-        aria-label="Badges earned"
-        aria-valuemin={0}
-        aria-valuenow={earned}
-        aria-valuemax={r.badges.length}
-      >
-        {r.badges.map((badge, j) => (
-          <i key={badge.name} className={j < earned ? 'filled' : ''} />
-        ))}
-      </div>
-      <p className="power-remark" aria-live="polite">
-        {edition.remark}
-      </p>
-      {view === 'story' && (
-        <p className="small">
-          {earned} of {r.badges.length} badges · {pointsPerBadge} points each
-        </p>
-      )}
-    </div>
-  )
+  const earned = r.badges.filter((b) => b.earned).length
   const text = [
     'My Devination reading · ' + duration(r.months) + (fiction ? ' (Demo reading)' : ''),
     r.spread.map((t) => cards[t.id][1]).join(' → '),
-    '✦ Arcana Power ' + score + ' / 100 · ' + rank + ' ✦',
-    diamonds,
-    edition.remark,
     edition.quotes[2],
   ].join('\n')
   async function download(full: boolean) {
@@ -181,7 +146,6 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
             </div>
           )}
           <div className="reportPanel">
-            {power}
             <div className="analyticsTabs">
               {(['stats', 'badges', 'coverage'] as const).map((k, j) => (
                 <button key={k} aria-pressed={k === show} onClick={() => setShow(k)}>
@@ -399,7 +363,6 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
             {copy ? <Check size={15} /> : <Copy size={15} />}
             {copy ? 'Caption copied' : 'Copy caption'}
           </button>
-          {power}
           <div className="printed-facts">
             {edition.facts.map((fact) => (
               <div key={fact.title}>
@@ -424,7 +387,7 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
           <p className="small mt-5">
             PNG · 1080 × 1920 card or 1800 × 1200 spread
             <br />
-            Remix changes the jokes and fortunes. Your score, stats and cards stay the same.
+            Remix changes the jokes and fortunes. Your stats and cards stay the same.
           </p>
         </section>
       )}

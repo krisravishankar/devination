@@ -1,3 +1,4 @@
+import { printFacts } from '../core/facts'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { mkdir, mkdtemp, writeFile, rm, symlink } from 'node:fs/promises'
@@ -154,4 +155,26 @@ test('local scan respects selected sources and ignores unrelated logs and symlin
   await symlink(join(tmp, 'claude/chat.jsonl'), join(tmp, 'codex/rollout-alias.jsonl'))
   assert.equal((await scan(12, sources, now, roots)).summary.n, 3)
   assert.equal((await scan(3, ['copilot'], now, roots)).summary.n, 1)
+})
+
+test('print facts reflect filtered history and never echo prompt content', () => {
+  const midnight = +new Date(2026, 11, 26, 23)
+  const events = [
+    turn('codex', 'a', midnight, confidential),
+    turn('codex', 'a', midnight + 1000, 'One more'),
+    turn('claude', 'b', midnight + 2000, confidential),
+  ]
+  const full = reading(events, 1, sources, now).summary
+  assert.equal('active' in full, false)
+  const facts = printFacts(full)
+  assert.equal(facts.length, 3)
+  assert.match(facts[0].detail, /2 prompts/)
+  assert.match(facts[1].detail, /3 prompts/)
+  assert.match(facts[2].detail, /1 prompt sent to multiple AIs/)
+  assert.doesNotMatch(JSON.stringify(facts), /PRIVATE_CODE|alice|active days/i)
+  const solo = printFacts(reading(events, 1, ['claude'], now).summary)
+  assert.equal(solo.length, 3)
+  assert.ok(!solo.some((f) => f.title === 'The council'))
+  assert.equal(solo[0].title, 'One and done')
+  assert.deepEqual(printFacts(reading([], 1, sources, now).summary), [])
 })

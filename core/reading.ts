@@ -28,7 +28,11 @@ function stats(ts: Turn[]) {
   const bySession = new Map<string, number>()
   const days = new Map<number, Set<Service>>()
   const repeated = new Map<string, Set<Service>>()
+  const hours = Array<number>(24).fill(0)
+  let maxWords = 0
   for (const t of ts) {
+    hours[new Date(t.at).getHours()]++
+    maxWords = Math.max(maxWords, t.words)
     for (const tech of t.tools) byTool.set(tech, (byTool.get(tech) || 0) + 1)
     const id = t.s + '/' + t.id
     bySession.set(id, (bySession.get(id) || 0) + 1)
@@ -66,8 +70,8 @@ function stats(ts: Turn[]) {
     start: tagged('start'),
     polite: tagged('polite'),
   }
-  const sessions = bySession.size,
-    active = days.size
+  const sessions = bySession.size
+  const peakCount = Math.max(...hours)
   const words = Math.round(ts.reduce((sum, t) => sum + t.words, 0) / Math.max(1, n))
   const actions = ts.reduce((sum, t) => sum + t.actions, 0)
   return {
@@ -84,14 +88,17 @@ function stats(ts: Turn[]) {
     mix,
     tags,
     sessions,
-    active,
+    blendRate: blends / Math.max(days.size, 1),
+    maxWords,
+    peakCount,
+    peakHour: hours.indexOf(peakCount),
     words,
     actions,
   }
 }
 type Stats = ReturnType<typeof stats>
 function profiles(s: Stats) {
-  const { n, tags: t, nightCount, long, short, tools, maxThread, sessions, blends, active, council } = s
+  const { n, tags: t, nightCount, long, short, tools, maxThread, sessions, blends, blendRate, council } = s
   const ratio = (amount: number) => amount / Math.max(1, n)
   const hits = (v: number, key: string) => v + ' of ' + n + ' prompts matched ' + key + ' signals.'
   const scores: Record<CardId, [number, string]> = {
@@ -104,7 +111,7 @@ function profiles(s: Stats) {
     magician: [0.1 + ratio(long) * 1.7, long + ' prompts contained at least 45 words.'],
     emperor: [ratio(t.plan) * 2, hits(t.plan, 'architecture')],
     lovers: [
-      (0.86 * blends) / Math.max(active, 1) + Math.min(0.65, council * 0.25),
+      0.86 * blendRate + Math.min(0.65, council * 0.25),
       blends + ' days with multiple assistants and ' + council + ' prompts repeated across them.',
     ],
     hermit: [ratio(nightCount) * 1.6, percent(nightCount, n) + '% of prompts came between 10 PM and 5 AM.'],
@@ -150,7 +157,7 @@ function badges(s: Stats) {
     ['The Diplomat', 'Say please or thanks 5 times', s.tags.polite >= 5],
     ['Architect’s Seal', 'Explore architecture 5 times', s.tags.plan >= 5],
     ['Few Words, Much Power', 'Send 20 prompts of at most 8 words', s.short >= 20],
-    ['Seasoned Summoner', 'Prompt on 30 different days', s.active >= 30],
+    ['The Novelist', 'Write a prompt of 200 words or more', s.maxWords >= 200],
   ]
   return v.map(([name, rule, earned]) => ({ name, rule, earned }))
 }

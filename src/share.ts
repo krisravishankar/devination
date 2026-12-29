@@ -1,3 +1,4 @@
+import { printFacts } from '../core/facts'
 import type { Reading } from '../core/reading'
 import { cards, duration, type CardId } from '../core/deck'
 import { art } from './visuals'
@@ -15,6 +16,8 @@ export async function exportPng(r: Reading, index: number | null, demo: boolean)
   const single = index !== null
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d')!
+  const facts = printFacts(r.summary)
+  const awards = r.badges.filter((b) => b.earned)
   const w = (canvas.width = single ? 1080 : 1800),
     h = (canvas.height = single ? 1920 : 1200)
   await Promise.all(
@@ -22,6 +25,7 @@ export async function exportPng(r: Reading, index: number | null, demo: boolean)
       '500 70px "Cormorant Garamond"',
       'italic 500 54px "Cormorant Garamond"',
       '600 36px Cinzel',
+      '500 36px "Cormorant Garamond"',
       '400 38px "DM Sans Variable"',
     ].map((f) => document.fonts.load(f)),
   )
@@ -96,33 +100,62 @@ export async function exportPng(r: Reading, index: number | null, demo: boolean)
       b * 0.86,
     )
   }
+  function rule(x: number, y: number, right: number, bottom: number) {
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(right, bottom)
+    ctx.strokeStyle = '#ae895b'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+  }
+  function factRow(fact: (typeof facts)[number], x: number, y: number, width: number) {
+    label(fact.title.toUpperCase(), x, y, single ? '600 33px Cinzel' : '600 30px Cinzel', gold, width)
+    label(
+      fact.detail,
+      x,
+      y + (single ? 48 : 45),
+      single ? '400 36px "DM Sans Variable"' : '400 28px "DM Sans Variable"',
+      cream,
+      width,
+    )
+    label(
+      fact.quip,
+      x,
+      y + (single ? 92 : 87),
+      single ? 'italic 500 40px "Cormorant Garamond"' : 'italic 500 33px "Cormorant Garamond"',
+      '#e6c9eb',
+      width,
+    )
+  }
   frame(24, 24, w - 48, h - 48, 22, '#b49053')
-  label('✦   D E V I N A T I O N   ✦', w / 2, single ? 105 : 85, '600 42px Cinzel', gold)
-  label(
-    (demo ? 'DEMO    ·    ' : '') +
-      duration(r.months).toUpperCase() +
-      '    ·    ' +
-      r.summary.n.toLocaleString('en-US') +
-      ' PROMPTS    ·    ' +
-      r.summary.active +
-      ' ACTIVE DAYS',
-    w / 2,
-    single ? 173 : 139,
-    '400 28px "DM Sans Variable"',
-  )
+  label('✦   D E V I N A T I O N   ✦', w / 2, single ? 95 : 79, '600 42px Cinzel', gold)
+  const metadata = [
+    duration(r.months),
+    r.summary.n.toLocaleString('en-US') + (r.summary.n === 1 ? ' prompt' : ' prompts'),
+  ]
+  if (demo) metadata.unshift('Demo')
+  if (awards.length) metadata.push(awards.length + (awards.length === 1 ? ' badge' : ' badges'))
+  label(metadata.join('    ·    ').toUpperCase(), w / 2, single ? 154 : 129, '400 28px "DM Sans Variable"')
   if (single) {
     const item = r.spread[index]
-    await card(item.id, 208, 250, 664)
-    label(item.title + '   ✦   ' + cards[item.id][2], 540, 1462, '600 37px Cinzel', gold)
-    lines('“' + cards[item.id][6] + '”', 1568, 59, 895)
-    label('DEVELOPER TAROT', 540, 1845, '600 24px Cinzel', gold)
+    await card(item.id, 270, 196, 540)
+    label(item.title + '   ✦   ' + cards[item.id][2], 540, 1170, '600 37px Cinzel', gold)
+    frame(73, 1204, 934, 470, 18, '#a4845a', 1.6, '#160c20e8')
+    facts.forEach((fact, j) => factRow(fact, 540, 1261 + 143 * j, 880))
+    lines('“' + cards[item.id][6] + '”', 1738, 46, 908)
   } else {
     for (const [j, t] of r.spread.entries()) {
-      const x = 398 + j * 502
-      label(t.title.toUpperCase(), x, 224, '600 29px Cinzel', gold)
-      await card(t.id, x - 208, 254, 416)
+      const x = 420 + j * 480
+      label(t.title.toUpperCase(), x, 198, '600 28px Cinzel', gold)
+      await card(t.id, x - 174, 223, 348)
     }
-    lines('“' + cards[r.spread[2].id][6] + '”', 1057, 49, 1500)
+    frame(88, 847, 1624, 181, 18, '#a4845a', 1.6, '#160c20ed')
+    facts.forEach((fact, j) => {
+      const x = 360 + 540 * j
+      if (j) rule(x - 270, 877, x - 270, 998)
+      factRow(fact, x, 906, 497)
+    })
+    lines('“' + cards[r.spread[2].id][6] + '”', 1102, 44, 1560)
   }
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw Error('No image')

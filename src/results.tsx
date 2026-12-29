@@ -14,6 +14,7 @@ import {
 import type { Reading } from '../core/reading'
 import { cards, duration, services, periods, type Period } from '../core/deck'
 import { Icon, Star, Tarot } from './visuals'
+import { printFacts } from '../core/facts'
 import { exportPng } from './share'
 type View = 'story' | 'spread' | 'share'
 type Props = {
@@ -60,7 +61,7 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
   }
   const details = [
     [s.sessions, 'Conversations'],
-    [s.active, 'Active days'],
+    [s.maxWords.toLocaleString('en-US'), 'Longest prompt (words)'],
     [s.streak + 'd', 'Longest streak'],
     [s.words, 'Words per prompt'],
   ]
@@ -347,10 +348,20 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
             {copy ? <Check size={15} /> : <Copy size={15} />}
             {copy ? 'Caption copied' : 'Copy caption'}
           </button>
+          <div className="printed-facts">
+            {printFacts(s).map((fact) => (
+              <div key={fact.title}>
+                <h4>{fact.title}</h4>
+                <p>
+                  {fact.detail} {fact.quip}
+                </p>
+              </div>
+            ))}
+          </div>
           <p className="small mt-5">
             PNG · 1080 × 1920 card or 1800 × 1200 spread
             <br />
-            Only card meanings and summary counts are shared.
+            Both images include these facts. Your prompts stay private.
           </p>
         </section>
       )}

@@ -105,7 +105,7 @@ function serve() {
   })
 }
 async function mcp() {
-  const mcp = new McpServer({ name: 'devination', version: '1.0.0' })
+  const mcp = new McpServer({ name: 'devination', version: '1.1.0' })
   mcp.registerTool(
     'open_devination',
     {

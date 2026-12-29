@@ -1,4 +1,4 @@
-Devination 1.0.0 · Third-party notices
+Devination 1.1.0 · Third-party notices
 
 AI tool icons from @lobehub/icons-static-svg © LobeHub, MIT. Trademarks belong to their respective owners. This independent tool is unaffiliated with assistant providers.
 

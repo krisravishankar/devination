@@ -1505,4 +1505,44 @@ blockquote {
   }
 }
 
-.command code {white-space:pre-wrap; font-size:12.5px}
+.command code {
+  white-space: pre-wrap;
+  font-size: 12.5px;
+}
+.printed-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 24px auto 0;
+  max-width: 830px;
+  background: #170e21e8;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 0;
+}
+.printed-facts > div {
+  padding: 0 18px;
+}
+.printed-facts > div + div {
+  border-left: 1px solid var(--line);
+}
+.printed-facts h4 {
+  margin: 0 auto 6px;
+  text-align: center;
+}
+.printed-facts p {
+  font-size: 14px;
+  text-wrap: balance;
+}
+@media (max-width: 660px) {
+  .printed-facts {
+    grid-template-columns: 1fr;
+    padding: 0 16px;
+  }
+  .printed-facts > div {
+    padding: 14px 2px;
+  }
+  .printed-facts > div + div {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}

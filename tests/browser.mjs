@@ -134,6 +134,7 @@ try {
   console.log('Deck, GitHub install commands, history import and responsive checks passed')
   await click('Try demo')
   await page.getByText('human prompts').waitFor()
+  assert(!/active days/i.test(await page.locator('body').innerText()))
   await shot('stats')
   await page.getByText(/Badges ·/).click()
   assert.equal(await page.locator('.badgegrid>div').count(), 20)
@@ -145,6 +146,16 @@ try {
   await page.getByText('The midnight developer', { exact: false }).first().waitFor()
   await shot('reading')
   await click('Save reading')
+  const titles = await page.locator('.printed-facts h4').allTextContents()
+  assert.equal(titles.length, 3)
+  await page.evaluate(() => {
+    const original = CanvasRenderingContext2D.prototype.fillText
+    window.drawnText = []
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      window.drawnText.push(args[0])
+      return original.apply(this, args)
+    }
+  })
   for (const [action, width, height] of [
     ['Save present card', 1080, 1920],
     ['Save full spread', 1800, 1200],
@@ -153,6 +164,10 @@ try {
     await click(action)
     const download = await job
     const buf = await readFile(await download.path())
+    const drawn = await page.evaluate(() => window.drawnText.splice(0))
+    for (const title of titles) assert(drawn.includes(title.toUpperCase()))
+    assert(!/active days/i.test(drawn.join(' ')))
+    if (process.env.DEVINATION_SHOTS) await writeFile(join(shots, 'full' + width + '.png'), buf)
     const meta = await sharp(buf).metadata()
     assert.equal(meta.width, width)
     assert.equal(meta.height, height)

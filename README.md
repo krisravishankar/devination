@@ -35,7 +35,7 @@ Restart your assistant, enable the local MCP server if prompted and ask it
 
 > Use Devination to read my last six months.
 
-Open the private browser link on the same computer. Choose **1, 3, 6 or 12 months** and the sources to include. Select **Reveal my cards**. Explore your habits and unlock badges, then draw your past, present and future. Save your favorite card as a 1080 × 1920 PNG or take the full spread at 1800 × 1200.
+Open the private browser link on the same computer. Choose **1, 3, 6 or 12 months** and the sources to include. Select **Reveal my cards**. Explore your habits and unlock badges, then draw your past, present and future. Both print formats include three personal facts, from your longest “boss battle” to the number of prompts you tried with multiple assistants. Preview them before saving. Save your favorite card as a 1080 × 1920 PNG or take the full spread at 1800 × 1200.
 
 For the demo, close the source picker and choose **Try demo**. It uses fictional sessions.
 
@@ -58,7 +58,7 @@ For the demo, close the source picker and choose **Try demo**. It uses fictional
 
 ## Data flow
 
-The desktop integration exposes just one tool, `open_devination`, with a `months` argument. It returns a temporary local URL. Anyone on the machine with the link can reach that reading interface while the server is active. Keep it private. File import operates in browser memory. Automatic discovery streams logs locally and returns aggregate fields to the browser. The app has no analytics, external model calls or data store. Exports contain fixed card text, the selected duration and summary counts. The plugin never returns history to the assistant.
+The desktop integration exposes just one tool, `open_devination`, with a `months` argument. It returns a temporary local URL. Anyone on the machine with the link can reach that reading interface while the server is active. Keep it private. File import operates in browser memory. Automatic discovery streams logs locally and returns aggregate fields to the browser. The app has no analytics, external model calls or data store. Exports contain card text, the selected duration, aggregate counts and playful facts chosen from those counts. They exclude prompt text, file paths and project names. The plugin never returns history to the assistant.
 
 ## Development
 

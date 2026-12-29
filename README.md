@@ -35,11 +35,28 @@ Restart your assistant, enable the local MCP server if prompted and ask it
 
 > Use Devination to read my last six months.
 
-Open the private browser link on the same computer. Choose **1, 3, 6 or 12 months** and the sources to include. Select **Reveal my cards**. Explore your habits and unlock badges, then draw your past, present and future. Both print formats include three facts and a bonus from your sessions. **Your comeback line** highlights a common phrase you repeatedly open follow-ups with. If there’s no match, you’ll see your quickest follow-up or how much you wrote. **Remix fortunes** picks new card quotes and punchlines without changing your cards or facts. Save your favorite card as a 1080 × 1920 PNG or take the full spread at 1800 × 1200.
+Open the private browser link on the same computer. Choose **1, 3, 6 or 12 months** and the sources to include. Select **Reveal my cards**. Explore your habits and unlock badges, then draw your past, present and future.
+
+Save your favorite card as a 1080 × 1920 PNG or take the full spread at 1800 × 1200. Both include three facts from your sessions and your **Arcana Power**. **Copy caption** includes the score, rank, diamonds and a challenge for your friends. **Remix fortunes** changes the challenge, card quotes and punchlines while keeping your facts, cards and score.
 
 For the demo, close the source picker and choose **Try demo**. It uses fictional sessions.
 
-![Sample three-card reading with the Fool Stack, the Hermit and the World](docs/spread.png)
+![Sample reading with 75 Arcana Power, the Archmage rank and three distinct cards](docs/spread.png)
+
+## Arcana Power
+
+Each of the 20 badges earns **5 points** and lights up one diamond. Open **Badges** to see what you’re missing. For example, 15 badges give you 75 points and the rank of Archmage. One more gets you to Oracle.
+
+| Points | Rank |
+| --- | --- |
+| 0–19 | Apprentice |
+| 20–39 | Spellcaster |
+| 40–59 | Sorcerer |
+| 60–79 | Archmage |
+| 80–99 | Oracle |
+| 100 | The Chosen One |
+
+Compare readings with friends over the same time window and with the same assistants selected. Some badges need more than one assistant, and Triple Threat needs all three. Scores stay on your device unless you share them. There are no accounts or global leaderboards.
 
 ## What the reading measures
 
@@ -55,9 +72,7 @@ For the demo, close the source picker and choose **Try demo**. It uses fictional
 - Each rolling window ends now, starts the selected number of calendar months ago and is split into two equal time spans. A deterministic score combines prompt length, night activity, task keywords, tool hints, technologies and patterns across assistants. The three cards are always distinct. Present takes the top recent match and Past takes the best remaining earlier match. When one half has no prompts the observed half gets first choice and the other draw is labeled symbolic.
 - The forecast favors the remaining card with the strongest rising signals. It is a fictional fortune. Keyword scoring favors English, and task indicators include mentions of tests or releases regardless of success. The cards, badges and jokes are for entertainment.
 - Night means 10 PM through 4:59 AM local time. A short prompt contains at most eight words. The Council counts distinct normalized prompts of at least six words seen in multiple assistants. Whitespace and case are ignored.
-
-- The bonus counts only repeat openings from a fixed list of common phrases in the same conversation as an earlier prompt. It never copies arbitrary text. A quick follow-up is the smallest positive gap below one hour between consecutive user prompts in the same thread. If neither applies, the word count uses 250 words per estimated page.
-- The 12 cards have six fortunes each. The selected text stays the same while you browse and export. Remix switches all three fortunes and punchlines.
+- The 12 cards have six fortunes each. The selected text stays the same while you browse and export. Remix switches all three fortunes, the punchlines and your rank’s challenge.
 
 ## Data flow
 

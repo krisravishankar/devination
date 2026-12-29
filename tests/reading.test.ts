@@ -1,3 +1,4 @@
+import { arcanaPower, rankFor } from '../core/power'
 import { printFacts } from '../core/facts'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
@@ -189,28 +190,47 @@ test('even identical halves, missing halves and tiny histories produce three dif
     if (events.length) assert.equal(r.spread[events.includes(last) ? 1 : 0].id, 'tower')
   }
 })
-test('only repeated, recognized follow-ups qualify for a comeback line', () => {
-  const event = (id: string, n: number, msg: string) => turn('codex', id, at + n * 1000, msg)
-  const first = event('a', 0, 'Try again')
-  const second = event('a', 10, 'TRY AGAIN, ' + confidential)
-  const third = event('a', 20, 'Please try again!')
-  const other = event('b', 21, 'Try again')
-  const r = reading([first, second, second, third, other], 3, sources, now)
-  assert.equal(r.highlight.detail, '“Try again” opened 2 follow-ups.')
-  assert.doesNotMatch(JSON.stringify(r), /PRIVATE_CODE|alice/)
-  assert.equal(
-    reading([first, second, other], 3, sources, now).highlight.detail,
-    'Your fastest follow-up took 10 seconds.',
-  )
-  assert.equal(reading([first, other], 3, sources, now).highlight.title, 'Your collected works')
-  const privateText = reading(
-    [first, event('a', 2, confidential), event('a', 3, confidential)],
-    3,
-    sources,
-    now,
-  )
-  assert.doesNotMatch(JSON.stringify(privateText), /PRIVATE_CODE|alice/)
-  assert.equal(privateText.highlight.title, 'Quick draw')
+test('Arcana Power ranks span the full range and award one diamond per badge', () => {
+  const tiers = ['Apprentice', 'Spellcaster', 'Sorcerer', 'Archmage', 'Oracle', 'The Chosen One']
+  for (const [i, rank] of tiers.entries()) {
+    assert.equal(rankFor(20 * i), rank)
+    if (i < 5) assert.equal(rankFor(20 * i + 19), rank)
+  }
+  for (let n = 0; n <= 20; n++) {
+    const badges = Array.from({ length: 20 }, (_, i) => ({ earned: i >= 20 - n }))
+    const power = arcanaPower(badges)
+    assert.equal(power.score, n * 5)
+    assert.equal(power.diamonds, '◆'.repeat(n) + '◇'.repeat(20 - n))
+    const r = { ...reading([], 1, sources, now), power }
+    const edition = composeEdition(r)
+    assert.ok(edition.remark)
+    assert.notEqual(composeEdition(r, edition).remark, edition.remark)
+  }
+})
+
+test('Power uses only badges earned in the selected history, including zero and perfect scores', () => {
+  const empty = reading([], 1, sources, now)
+  assert.deepEqual(empty.power, { earned: 0, score: 0, rank: 'Apprentice', diamonds: '◇'.repeat(20) })
+  const events = Array.from({ length: 100 }, (_, i) => {
+    const time = +new Date(2026, 10, 1 + (i % 10), 23, 0, i)
+    const msg =
+      i < 25
+        ? 'fix bug'
+        : 'Please refactor CSS, test, debug, deploy API design in React Python TypeScript SQL Rust Docker ' +
+          'detail '.repeat(200)
+    return turn(i < 25 ? 'codex' : sources[i % 3], i < 25 ? 'thread' : String(i), time, msg)
+  })
+  const perfect = reading(events, 3, sources, now)
+  assert.equal(perfect.badges.length, 20)
+  assert.ok(perfect.badges.every((b) => b.earned))
+  assert.deepEqual(perfect.power, {
+    earned: 20,
+    score: 100,
+    rank: 'The Chosen One',
+    diamonds: '◆'.repeat(20),
+  })
+  assert.deepEqual(reading(events, 1, sources, now).power, empty.power)
+  assert.ok(reading(events, 3, ['codex'], now).power.score < 100)
 })
 test('mixing changes the three quotes and quips, never the facts or underlying card scores', () => {
   const all = deck.flatMap((id) => [cards[id][6], ...fortunes[id]])
@@ -218,10 +238,12 @@ test('mixing changes the three quotes and quips, never the facts or underlying c
   assert.equal(new Set(all).size, 72)
   for (const m of periods) {
     const r = demo(m, sources, now)
+    assert.equal(r.power.score, r.badges.filter((b) => b.earned).length * 5)
     const original = structuredClone(r)
     let before = composeEdition(r)
     for (let pass = 0; pass < 12; pass++) {
       const after = composeEdition(r, before)
+      assert.notEqual(after.remark, before.remark)
       for (const [i, slot] of r.spread.entries()) {
         assert.notEqual(after.quotes[i], before.quotes[i])
         assert.ok([cards[slot.id][6], ...fortunes[slot.id]].includes(after.quotes[i]))

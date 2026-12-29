@@ -17,7 +17,7 @@ export async function exportPng(r: Reading, index: number | null, demo: boolean,
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d')!
   const { facts, quotes } = edition
-  const awards = r.badges.filter((b) => b.earned)
+  const { score, rank, earned } = r.power
   const w = (canvas.width = single ? 1080 : 1800),
     h = (canvas.height = single ? 1920 : 1200)
   await Promise.all(
@@ -127,38 +127,66 @@ export async function exportPng(r: Reading, index: number | null, demo: boolean,
       width,
     )
   }
+  function power(y: number) {
+    const center = w / 2
+    const offset = single ? 300 : 330
+    const font = single ? '600 31px Cinzel' : '600 34px Cinzel'
+    label('ARCANA POWER', center - offset, y, font, gold, offset - 28)
+    label(score + ' / 100', center, y + 5, '600 50px Cinzel', gold, 240)
+    label(rank.toUpperCase(), center + offset, y, font, gold, offset - 28)
+    for (const direction of [-1, 1]) {
+      const x = center + (direction * offset) / 2
+      rule(x, y - 31, x, y + 7)
+    }
+    const step = single ? 33 : 31
+    const mid = y + (single ? 48 : 35)
+    ctx.lineWidth = 2
+    ctx.strokeStyle = gold
+    ctx.fillStyle = gold
+    for (let j = 0; j < r.badges.length; j++) {
+      const x = center + (j - (r.badges.length - 1) / 2) * step
+      ctx.beginPath()
+      ctx.moveTo(x, mid - 10)
+      ctx.lineTo(x + 9, mid)
+      ctx.lineTo(x, mid + 10)
+      ctx.lineTo(x - 9, mid)
+      ctx.closePath()
+      if (j < earned) ctx.fill()
+      ctx.stroke()
+    }
+    label(
+      edition.remark,
+      center,
+      mid + (single ? 65 : 49),
+      single ? 'italic 500 42px "Cormorant Garamond"' : 'italic 500 37px "Cormorant Garamond"',
+      cream,
+      w - 152,
+    )
+  }
   frame(24, 24, w - 48, h - 48, 22, '#b49053')
-  label('✦   D E V I N A T I O N   ✦', w / 2, single ? 95 : 79, '600 42px Cinzel', gold)
+  label('✦   D E V I N A T I O N   ✦', w / 2, single ? 88 : 77, '600 42px Cinzel', gold)
   const metadata = [
     duration(r.months),
     r.summary.n.toLocaleString('en-US') + (r.summary.n === 1 ? ' prompt' : ' prompts'),
   ]
   if (demo) metadata.unshift('Demo')
-  if (awards.length) metadata.push(awards.length + (awards.length === 1 ? ' badge' : ' badges'))
-  label(metadata.join('    ·    ').toUpperCase(), w / 2, single ? 154 : 129, '400 28px "DM Sans Variable"')
+  metadata.push(earned + (earned === 1 ? ' badge' : ' badges'))
+  label(metadata.join('    ·    ').toUpperCase(), w / 2, single ? 141 : 122, '400 28px "DM Sans Variable"')
   if (single) {
     const item = r.spread[index]
-    await card(item.id, 290, 190, 500)
-    label(item.title + '   ✦   ' + cards[item.id][2], 540, 1084, '600 37px Cinzel', gold)
-    label(r.highlight.title.toUpperCase(), 540, 1137, '600 25px Cinzel', gold)
-    label(r.highlight.detail, 540, 1179, '400 32px "DM Sans Variable"', cream, 912)
+    await card(item.id, 315, 173, 450)
+    label(item.title + '   ✦   ' + cards[item.id][2], 540, 983, '600 37px Cinzel', gold)
+    power(1052)
     frame(73, 1204, 934, 470, 18, '#a4845a', 1.6, '#160c20e8')
     facts.forEach((fact, j) => factRow(fact, 540, 1261 + 143 * j, 880))
     lines('“' + quotes[index] + '”', 1738, 46, 908)
   } else {
     for (const [j, t] of r.spread.entries()) {
       const x = 420 + j * 480
-      label(t.title.toUpperCase(), x, 177, '600 28px Cinzel', gold)
-      await card(t.id, x - 174, 196, 348)
+      label(t.title.toUpperCase(), x, 166, '600 28px Cinzel', gold)
+      await card(t.id, x - 157, 185, 314)
     }
-    label(
-      r.highlight.title.toUpperCase() + '   ✦   ' + r.highlight.detail,
-      900,
-      840,
-      '400 34px "DM Sans Variable"',
-      gold,
-      1580,
-    )
+    power(767)
     frame(88, 873, 1624, 165, 18, '#a4845a', 1.6, '#160c20ed')
     facts.forEach((fact, j) => {
       const x = 360 + 540 * j

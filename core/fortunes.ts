@@ -137,6 +137,45 @@ const punchlines: Record<string, string[]> = {
   'The scribe': ['Ink well spent.', 'You gave the model a map.', 'You know how to set the scene.'],
 }
 
+const challenges: Record<Reading['power']['rank'], string[]> = {
+  Apprentice: [
+    'Every final boss started with hello world.',
+    'Your rivals left the tutorial early. Take notes.',
+    'The deck is shuffled. Make the first commit.',
+    'Underdogs get the best origin stories.',
+  ],
+  Spellcaster: [
+    'Your rivals just turned on branch protection.',
+    'Someone in the group chat is counting badges.',
+    'The build is green. Time to make them jealous.',
+    'Your spells compile. That puts the other wizards on notice.',
+  ],
+  Sorcerer: [
+    'Your keyboard fears you. Your rivals should too.',
+    'The other sorcerers are reading your commit history.',
+    'Your side project has entered the tournament.',
+    'A rival just asked for your dotfiles.',
+  ],
+  Archmage: [
+    'Even the stars are checking your GitHub.',
+    'Your rivals just scheduled a strategy meeting.',
+    'The guild wants a rematch. Bring your laptop.',
+    'They studied the docs. You wrote the docs.',
+  ],
+  Oracle: [
+    'You saw their next move in the pull request.',
+    'Your rivals are trying to fork your luck.',
+    'The final boss just requested a code review.',
+    'The prophecy has your name in CODEOWNERS.',
+  ],
+  'The Chosen One': [
+    'You have completed the prophecy.',
+    'All twenty badges. You are the final boss.',
+    'Your rivals can only hope for a tie.',
+    'The prophecy shipped. No patches required.',
+  ],
+}
+
 function choose(pool: readonly string[], last?: string) {
   const options = pool.filter((x) => x !== last)
   return options[Math.floor(Math.random() * options.length)]
@@ -144,9 +183,14 @@ function choose(pool: readonly string[], last?: string) {
 export function fortune(id: CardId, last?: string) {
   return choose([cards[id][6], ...fortunes[id]], last)
 }
-export type Edition = { quotes: string[]; facts: ReturnType<typeof printFacts> }
+export type Edition = { remark: string; quotes: string[]; facts: ReturnType<typeof printFacts> }
 export function composeEdition(r: Reading, previous?: Edition): Edition {
+  const remarks = challenges[r.power.rank]
   return {
+    remark: choose(
+      r.power.score === 75 ? [...remarks, 'Five more points and the Oracle awaits.'] : remarks,
+      previous?.remark,
+    ),
     quotes: r.spread.map(({ id }, i) => fortune(id, previous?.quotes[i])),
     facts: printFacts(r.summary).map((f, i) => ({
       ...f,

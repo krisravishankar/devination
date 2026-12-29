@@ -36,60 +36,6 @@ const tech: Record<string, RegExp> = {
   'C++': /c\+\+|\.cpp\b/i,
   'C#': /c#|\.cs\b|\.net\b/i,
 }
-// Only record the index of an allowlisted phrase. Never retain the matched source text.
-export const comebacks = [
-  'Keep going',
-  'Try again',
-  'One more thing',
-  'Go ahead',
-  'Do it',
-  'Continue',
-  'Fix it',
-  'Make it work',
-  'Still broken',
-  'That didn’t work',
-  'Make it simpler',
-  'Make it better',
-  'Looks good',
-  'Ship it',
-  'Run the tests',
-  'Start over',
-  'What if',
-  'Are you sure',
-  'Why',
-  'Undo that',
-  'Yes',
-  'No',
-  'Thanks',
-  'Thank you',
-  'Explain that',
-  'Proceed',
-  'Can we',
-  'Let’s do it',
-  'Now what',
-  'Show me',
-  'What about',
-  'Not quite',
-  'Almost there',
-  'Perfect',
-  'Wait',
-  'Go on',
-  'Make it faster',
-  'Quick question',
-  'One last thing',
-] as const
-function opening(text: string) {
-  const match = text
-    .slice(0, 80)
-    .toLowerCase()
-    .replaceAll("'", '’')
-    .replace(/^please[ ,]+/, '')
-  return comebacks.findIndex((phrase) => {
-    if (!match.startsWith(phrase.toLowerCase())) return false
-    const tail = match.slice(phrase.length)
-    return !tail || /^[.,!?…—]/.test(tail) || (phrase.includes(' ') && tail.startsWith(' '))
-  })
-}
 export type Turn = {
   s: Service
   id: string
@@ -97,7 +43,6 @@ export type Turn = {
   words: number
   tags: Task[]
   tools: string[]
-  opening: number
   finger: string
   actions: number
 }
@@ -127,7 +72,6 @@ export function turn(s: Service, id: string, at: number, text: string): Turn {
     at,
     words: normalized ? normalized.split(' ').length : 0,
     ...signals(normalized),
-    opening: opening(normalized),
     finger: fingerprint(normalized.toLowerCase()),
     actions: 0,
   }

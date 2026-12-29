@@ -1,5 +1,6 @@
 import { deck, services, sources, type CardId, type Period, type Service } from './deck'
-import { comebacks, turn, type Task, type Turn } from './parse'
+import { arcanaPower } from './power'
+import { turn, type Task, type Turn } from './parse'
 export function startAt(end: number, months: Period) {
   const date = new Date(end)
   const day = date.getDate()
@@ -161,50 +162,6 @@ function badges(s: Stats) {
   ]
   return v.map(([name, rule, earned]) => ({ name, rule, earned }))
 }
-// Only count follow-ups inside one assistant, thread and selected window.
-function highlight(turns: Turn[]) {
-  const latest = new Map<string, number>()
-  const counts = comebacks.map(() => 0)
-  let fastest = Infinity,
-    words = 0
-  for (const t of turns) {
-    words += t.words
-    const key = t.s + '/' + t.id
-    const prev = latest.get(key)
-    if (prev !== undefined) {
-      if (t.opening >= 0 && t.opening < counts.length) counts[t.opening]++
-      if (t.at > prev) fastest = Math.min(fastest, t.at - prev)
-    }
-    latest.set(key, t.at)
-  }
-  const hits = Math.max(...counts)
-  if (hits >= 2) {
-    const phrase = comebacks[counts.indexOf(hits)]
-    return {
-      title: 'Your comeback line',
-      detail: '“' + phrase + '” opened ' + hits.toLocaleString('en-US') + ' follow-ups.',
-    }
-  }
-  if (fastest < 3600000) {
-    const seconds = Math.round(fastest / 1000)
-    const gap =
-      seconds === 0
-        ? 'under a second'
-        : seconds < 60
-          ? seconds + ' second' + (seconds === 1 ? '' : 's')
-          : Math.floor(seconds / 60) + ' min ' + (seconds % 60) + ' sec'
-    return { title: 'Quick draw', detail: 'Your fastest follow-up took ' + gap + '.' }
-  }
-  return {
-    title: 'Your collected works',
-    detail:
-      words >= 500
-        ? 'About ' +
-          Math.round(words / 250).toLocaleString('en-US') +
-          ' pages of prompts at 250 words a page.'
-        : words + ' word' + (words === 1 ? '' : 's') + ' of prompts. Every epic starts somewhere.',
-  }
-}
 export function reading(
   raw: Turn[],
   months: Period,
@@ -230,6 +187,7 @@ export function reading(
     return { source, first: subset.at(0)?.at, last: subset.at(-1)?.at, total: subset.length }
   })
   const summary = stats(turns)
+  const achievements = badges(summary)
   const past = stats(turns.filter((t) => t.at < mid)),
     present = stats(turns.filter((t) => t.at >= mid))
   const earlier = profiles(past.n ? past : summary),
@@ -278,8 +236,8 @@ export function reading(
     unknown,
     summary,
     spread,
-    highlight: highlight(turns),
-    badges: badges(summary),
+    badges: achievements,
+    power: arcanaPower(achievements),
     coverage,
     counts: [past.n, present.n],
   }

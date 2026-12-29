@@ -135,6 +135,14 @@ try {
   await click('Try demo')
   await page.getByText('human prompts').waitFor()
   assert(!/active days/i.test(await page.locator('body').innerText()))
+  const result = page.locator('.power-result')
+  const score = await result.locator('strong').textContent()
+  const rank = await result.locator('span').textContent()
+  const earned = await page.locator('.power-meter .filled').count()
+  const remark = page.locator('.power-remark')
+  const firstRemark = await remark.innerText()
+  assert.equal(score, earned * 5 + ' / 100')
+  assert.equal(await page.locator('.power-meter i').count(), 20)
   await shot('stats')
   await page.getByText(/Badges ·/).click()
   assert.equal(await page.locator('.badgegrid>div').count(), 20)
@@ -148,14 +156,29 @@ try {
   await click('Save reading')
   const activeCards = () => page.locator('.drawrow .caption').allTextContents()
   const selectedCards = await activeCards()
-  const facts = page.locator('.highlight span')
-  const line = await facts.innerText()
-  assert.match(line, /opened .* follow-ups/)
+  assert.equal(await remark.innerText(), firstRemark)
+  const initialPower = await result.textContent()
+  assert.equal(initialPower, score + rank)
   const before = await page.locator('.quote-preview').innerText()
   await click('Remix fortunes')
   assert.notEqual(before, await page.locator('.quote-preview').innerText())
   assert.deepEqual(await activeCards(), selectedCards)
-  assert.equal(await facts.innerText(), line)
+  assert.equal(await result.textContent(), initialPower)
+  const line = await remark.innerText()
+  assert.notEqual(line, firstRemark)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.caption = text
+        },
+      },
+    })
+  })
+  await click('Copy caption')
+  const caption = await page.evaluate(() => window.caption)
+  for (const part of [score, rank, '◆'.repeat(earned) + '◇'.repeat(20 - earned), line])
+    assert(caption.includes(part))
   const quotes = await page.locator('.quote-preview p').allTextContents()
   const titles = await page.locator('.printed-facts h4').allTextContents()
   assert.equal(titles.length, 3)
@@ -178,7 +201,7 @@ try {
     const drawn = await page.evaluate(() => window.drawnText.splice(0))
     for (const title of titles) assert(drawn.includes(title.toUpperCase()))
     assert(!/active days/i.test(drawn.join(' ')))
-    assert(drawn.join(' ').includes(line))
+    for (const part of ['ARCANA POWER', score, rank.toUpperCase(), line]) assert(drawn.includes(part))
     const words = quotes[width === 1080 ? 0 : 1].split('“')[1].split('”')[0]
     assert(drawn.join(' ').includes(words))
     if (process.env.DEVINATION_SHOTS) await writeFile(join(shots, 'full' + width + '.png'), buf)
@@ -191,6 +214,7 @@ try {
       .toFile(join(shots, 'sample' + width + '.png'))
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   await shot('share390')
   console.log('Card flip, badge browser, history and PNG exports passed')
   const mcp = new Client({ name: 'test-client', version: '1' })

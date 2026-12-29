@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "devination": {
+      "command": "node",
+      "args": [
+        "./devination.cjs",
+        "--mcp"
+      ],
+      "cwd": "."
+    }
+  }
+}

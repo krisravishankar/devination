@@ -1,0 +1,46 @@
+{
+  "name": "devination",
+  "version": "1.0.0",
+  "description": "A private tarot reading for your coding sessions",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build && node scripts/bundle.mjs",
+    "start": "node dist/devination.cjs",
+    "test": "tsx --test tests/*.test.ts",
+    "test:browser": "node tests/browser.mjs",
+    "poster": "node scripts/poster.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.1",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/cormorant-garamond": "^6.0.1",
+    "@lobehub/icons-static-svg": "^1.107.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

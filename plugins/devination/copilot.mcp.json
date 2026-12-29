@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "devination": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/devination.cjs",
+        "--mcp"
+      ],
+      "type": "local",
+      "tools": [
+        "open_devination"
+      ]
+    }
+  }
+}

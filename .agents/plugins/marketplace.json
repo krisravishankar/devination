@@ -1,0 +1,17 @@
+{
+  "name": "devination",
+  "plugins": [
+    {
+      "name": "devination",
+      "source": {
+        "source": "local",
+        "path": "./plugins/devination"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "devination": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/devination.cjs",
+        "--mcp"
+      ]
+    }
+  }
+}

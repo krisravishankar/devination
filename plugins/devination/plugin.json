@@ -1,0 +1,10 @@
+{
+  "name": "devination",
+  "version": "1.0.0",
+  "description": "A private developer tarot reading for your AI coding sessions.",
+  "author": {
+    "name": "Devination"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./copilot.mcp.json"
+}

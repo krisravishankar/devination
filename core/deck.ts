@@ -1,0 +1,118 @@
+export const cards = {
+  fool: [
+    '0',
+    'The Fool Stack',
+    'The adventurous experimenter',
+    'You start with a blank folder and the deep conviction that you can figure out OAuth by lunch. Your superpower is starting before you feel ready.',
+    'Curiosity, courage, prototypes',
+    'A graveyard of new projects',
+    'You will open an empty repo and accidentally invent a new weekend.',
+  ],
+  magician: [
+    'I',
+    'The Magician',
+    'The prompt conjurer',
+    'You turn a carefully worded brief into something that runs. Your secret ingredient is the example you slip in right before the last sentence.',
+    'Clarity, craft, resourcefulness',
+    'A spec longer than the feature',
+    'A single well-placed constraint will do the work of nine follow-ups.',
+  ],
+  emperor: [
+    'IV',
+    'The Emperor',
+    'The system architect',
+    'You see the boundaries between services before anyone has settled on the product name. Even your weekend projects have a migration strategy.',
+    'Structure, foresight, order',
+    'A service for managing services',
+    'A box on your architecture diagram will finally earn its own repository.',
+  ],
+  lovers: [
+    'VI',
+    'The Lovers',
+    'The second-opinion seeker',
+    'You like to get another perspective. Somewhere between two confident and completely different answers, you find a third way.',
+    'Collaboration, contrast, good taste',
+    'Three opinions on one variable name',
+    'Two assistants will agree with each other. You will briefly suspect a bug.',
+  ],
+  hermit: [
+    'IX',
+    'The Hermit',
+    'The midnight developer',
+    'When the notifications fade, the real work begins. You find a little pool of light in the dark and follow one stubborn idea all the way down.',
+    'Deep focus, patience, independence',
+    'One last fix at 3 AM',
+    'The bug you have been chasing will reveal itself the moment you close your laptop.',
+  ],
+  wheel: [
+    'X',
+    'Wheel of Frameworks',
+    'The stack explorer',
+    'A new tool is a door you have to open. Your lockfile reads like a passport and every project picks up a souvenir.',
+    'Range, adaptability, discovery',
+    'Migrating the migration',
+    'Your next favorite framework is being rewritten as we speak.',
+  ],
+  justice: [
+    'XI',
+    'Justice',
+    'The keeper of green checks',
+    'You make a promise to future you with every edge case. When the happy path works, you go looking for the empty array.',
+    'Verification, balance, precision',
+    'A test suite for a README',
+    'One beautifully petty assertion will save your Friday afternoon.',
+  ],
+  death: [
+    'XIII',
+    'Death',
+    'The fearless refactorer',
+    'You know when an old abstraction has served its purpose. You have a gift for leaving a codebase lighter than you found it.',
+    'Renewal, simplicity, clean breaks',
+    'A rewrite of the rewrite',
+    'You will delete a hundred lines and the tests will still pass.',
+  ],
+  devil: [
+    'XV',
+    'The Devil',
+    'The tireless power user',
+    'One prompt leads to another. You can turn a simple question into a marathon of tiny improvements before your coffee cools.',
+    'Momentum, persistence, iteration',
+    'Asking AI to write your next prompt',
+    'You will finally hit a limit. It will be the number of tabs in your browser.',
+  ],
+  tower: [
+    'XVI',
+    'The Tower',
+    'The incident whisperer',
+    'You are drawn to the places where the system cracks. An alarming stack trace becomes a trail of breadcrumbs once you pick up the scent.',
+    'Resilience, diagnosis, repair',
+    'Fixing the fix that fixed the fix',
+    'A missing environment variable will star in your next detective story.',
+  ],
+  moon: [
+    'XVIII',
+    'The Moon',
+    'The intuitive prompter',
+    'You work by feel. A few words, a glance at the result, a small correction. Somewhere in that rhythm an interface takes shape.',
+    'Intuition, play, rapid feedback',
+    'Instructions that simply say “better”',
+    'One tiny visual change will make the entire project click.',
+  ],
+  world: [
+    'XXI',
+    'The World',
+    'The closer',
+    'You care about the last mile. While everyone else is debating the stack, you are thinking about the person who will actually use it.',
+    'Completion, delivery, perspective',
+    'Deploying on a Friday',
+    'Your next release will work on a computer that is not yours.',
+  ],
+} as const
+export type CardId = keyof typeof cards
+export const deck = Object.keys(cards) as CardId[]
+export const services = { claude: 'Claude Code', copilot: 'GitHub Copilot', codex: 'Codex' }
+export type Service = keyof typeof services
+export const sources = Object.keys(services) as Service[]
+export const periods = [1, 3, 6, 12] as const
+export type Period = (typeof periods)[number]
+export const duration = (months: number) => months + ' month' + (months === 1 ? '' : 's')

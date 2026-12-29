@@ -1,0 +1,15 @@
+{
+  "name": "devination",
+  "version": "1.0.0",
+  "description": "A private developer tarot reading for your AI coding sessions.",
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "Devination",
+    "shortDescription": "A private developer tarot reading for your AI coding sessions.",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Give me my developer tarot reading for the last 3 months."
+    ]
+  }
+}

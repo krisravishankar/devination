@@ -1,6 +1,6 @@
 # Devination
 
-A personal tarot reading drawn from your AI coding sessions. Ask your assistant to “Use Devination to read my last three months.” Choose sources in the browser, explore your stats, then flip your past, present and future cards. Requires Node.js 22+ on your PATH.
+A personal tarot reading drawn from your AI coding sessions. Ask your assistant to “Use Devination to read my year so far.” Choose sources in the browser, explore your stats, then flip your past, present and future cards. Save a looping GIF or a printable PNG. Requires Node.js 22+ on your PATH.
 
 [Install from GitHub](https://github.com/krisravishankar/devination#install)
 

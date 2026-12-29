@@ -21,7 +21,7 @@ const clients = {
   CLAUDE_CONFIG_DIR: join(dir, 'cl'),
   COPILOT_HOME: join(dir, 'gh'),
 }
-const stamp = new Date(Date.now() - 5000000).toISOString()
+const stamp = new Date().toISOString()
 const secret = 'SENSITIVE_XYZ_000'
 const sourceData = [
   [
@@ -47,7 +47,7 @@ for (const [path, event] of sourceData) {
   await writeFile(file, JSON.stringify(event) + '\n')
 }
 const bin = join(out, 'devination.cjs')
-const web = spawn(process.execPath, [bin, '--months=6'], {
+const web = spawn(process.execPath, [bin, '--read'], {
   env: clients,
   stdio: ['ignore', 'pipe', 'inherit'],
 })
@@ -72,7 +72,9 @@ const shot = async (name) => {
 }
 try {
   await page.goto(url)
-  assert.equal(await page.getByText('6 months', { exact: true }).getAttribute('aria-pressed'), 'true')
+  await page.getByText(/January 1, .*Today/).waitFor()
+  assert.equal(await page.getByRole('button', { name: /months?/i }).count(), 0)
+  await shot('setup')
   assert.equal(
     (
       await fetch(new URL('reading', url), {
@@ -83,7 +85,20 @@ try {
     ).status,
     404,
   )
+  // Hold one response long enough to observe a status update, then check cleanup.
+  await page.route(
+    '**/reading',
+    async (route) => {
+      const response = await route.fetch()
+      await new Promise((resolve) => setTimeout(resolve, 3200))
+      await route.fulfill({ response })
+    },
+    { times: 1 },
+  )
   await click('Reveal my cards')
+  await page.getByText('Looking for patterns in your sessions').waitFor()
+  await page.getByText('Counting the prompts behind the magic').waitFor()
+  await shot('waiting')
   await page.getByText('human prompts').waitFor()
   assert.equal(await page.locator('.bigNum').innerText(), '3')
   assert(!(await page.content()).includes(secret))
@@ -138,13 +153,14 @@ try {
   assert.doesNotMatch(await page.locator('body').innerText(), removed)
   await shot('stats')
   await page.getByText(/Badges ·/).click()
-  assert.equal(await page.locator('.badgegrid>div').count(), 20)
+  const badgeNames = await page.locator('.badgegrid b').allTextContents()
+  assert.equal(badgeNames.length, 20)
   await click('History')
   await click('Draw my cards')
   await shot('draw')
   await click('Past · Reveal card')
   await click('Reveal all')
-  await page.getByText('The midnight developer', { exact: false }).first().waitFor()
+  await page.locator('.interpretation').waitFor()
   await shot('reading')
   await click('Save reading')
   const activeCards = () => page.locator('.drawrow .caption').allTextContents()
@@ -167,6 +183,7 @@ try {
   const caption = await page.evaluate(() => window.caption)
   const quotes = await page.locator('.quote-preview p').allTextContents()
   assert.doesNotMatch(caption, removed)
+  assert.match(caption, /Jan 1 – /)
   assert.equal(caption.split('\n').length, 3)
   assert.ok(caption.endsWith(quotes[1].split('“')[1].split('”')[0]))
   const titles = await page.locator('.printed-facts h4').allTextContents()
@@ -201,10 +218,41 @@ try {
       .png()
       .toFile(join(shots, 'sample' + width + '.png'))
   }
+  const gifJob = page.waitForEvent('download', { timeout: 30000 })
+  await click('Save animated GIF')
+  const animation = await gifJob
+  assert.equal(animation.suggestedFilename(), 'Devination-reading.gif')
+  const bytes = await readFile(await animation.path())
+  const drawn = await page.evaluate(() => window.drawnText.splice(0))
+  assert.doesNotMatch(drawn.join(' '), removed)
+  for (const title of titles) assert(drawn.includes(title.toUpperCase()))
+  for (const label of ['UPRIGHT', 'REVERSED']) assert.equal(drawn.filter((v) => v === label).length, 3)
+  assert.doesNotMatch(drawn.join(' '), /badges?|\d+ of 20 earned/i)
+  for (const name of badgeNames) assert(!drawn.includes(name))
+  const info = await sharp(bytes, { animated: true }).metadata()
+  assert.equal(info.format, 'gif')
+  assert.equal(info.loop, 0)
+  assert.equal(info.width, 1200)
+  assert.equal(info.pageHeight, 800)
+  const holds = info.delay.flatMap((ms, i) => (ms >= 4000 ? [i] : []))
+  assert.equal(holds.length, 2)
+  assert.equal(holds[0], 0)
+  assert.equal(holds[1], info.pages - 1)
+  assert(holds[1] > 12)
+  console.log('GIF verified', info.pages, 'frames', bytes.length, 'bytes')
+  if (process.env.DEVINATION_SHOTS) {
+    await writeFile(join(shots, 'reading.gif'), bytes)
+    for (const frame of [...holds, 5, 15]) {
+      await sharp(bytes, { page: frame })
+        .resize(850)
+        .png()
+        .toFile(join(shots, 'frame' + frame + '.png'))
+    }
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   await shot('share390')
-  console.log('Card flip, badge browser, history and PNG exports passed')
+  console.log('Card flip, badge browser, history and GIF and PNG exports passed')
   const mcp = new Client({ name: 'test-client', version: '1' })
   const stdio = new StdioClientTransport({ command: process.execPath, args: [bin, '--mcp'], env: clients })
   try {
@@ -214,10 +262,11 @@ try {
       tools.tools.map((t) => t.name),
       ['open_devination'],
     )
-    const result = await mcp.callTool({ name: 'open_devination', arguments: { months: 12 } })
+    assert.deepEqual(Object.keys(tools.tools[0].inputSchema.properties ?? {}), [])
+    const result = await mcp.callTool({ name: 'open_devination', arguments: {} })
     const launch = result.content[0].text
-    assert(launch.includes('#read-12') && !launch.includes(secret))
-    const link = launch.match(/http:\/\/127\.0\.0\.1:\d+\/\w+\/#read-12/)[0]
+    assert(launch.includes('#read') && !launch.includes(secret))
+    const link = launch.match(/http:\/\/127\.0\.0\.1:\d+\/\w+\/#read/)[0]
     assert.equal((await fetch(link)).status, 200)
     console.log('MCP initialization and private reading launch passed')
   } finally {

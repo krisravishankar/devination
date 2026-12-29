@@ -7,16 +7,17 @@ import {
   Download,
   RotateCcw,
   Shuffle,
+  Film,
   Star as Badge,
   LockKeyhole,
   Layers,
   Copy,
 } from 'lucide-react'
-import type { Reading } from '../core/reading'
-import { cards, duration, services, periods, type Period } from '../core/deck'
+import { dateRange, type Reading } from '../core/reading'
+import { cards, services } from '../core/deck'
 import { Icon, Star, Tarot } from './visuals'
 import { composeEdition } from '../core/fortunes'
-import { exportPng } from './share'
+import { exportReading } from './share'
 type View = 'story' | 'spread' | 'share'
 type Props = {
   r: Reading
@@ -25,14 +26,14 @@ type Props = {
   setPage: (v: View) => void
   home: () => void
   setup: () => void
-  changeDemo: (v: Period) => void
 }
 const nice = (at: number) =>
   new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: Props) {
+export function Results({ r, fiction, view, setPage, home, setup }: Props) {
   const [flipped, setFlip] = useState<number[]>([])
   const [i, setI] = useState(1)
   const [show, setShow] = useState<'stats' | 'badges' | 'coverage'>('stats')
+  const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState('')
   const [copy, setCopy] = useState(false)
   const s = r.summary,
@@ -41,6 +42,7 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
   const [edition, setEdition] = useState(() => composeEdition(r))
   const remix = (
     <button
+      disabled={busy}
       className="link remix"
       title="New fortunes and punchlines, same cards and stats"
       onClick={() => {
@@ -60,17 +62,21 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
   }
   const earned = r.badges.filter((b) => b.earned).length
   const text = [
-    'My Devination reading · ' + duration(r.months) + (fiction ? ' (Demo reading)' : ''),
+    'My Devination reading · ' + dateRange(r.now) + (fiction ? ' (Demo reading)' : ''),
     r.spread.map((t) => cards[t.id][1]).join(' → '),
     edition.quotes[2],
   ].join('\n')
-  async function download(full: boolean) {
-    setSaved('Preparing image…')
+  async function download(format: number | 'spread' | 'gif') {
+    setBusy(true)
+    const gif = format === 'gif'
+    setSaved(gif ? 'Creating your GIF…' : 'Preparing image…')
     try {
-      await exportPng(r, full ? null : i, fiction, edition)
-      setSaved('PNG ready · Check your downloads')
+      await exportReading(r, format, fiction, edition)
+      setSaved((gif ? 'GIF' : 'PNG') + ' ready · Check your downloads')
     } catch {
       setSaved('Export failed. Please try again in a current browser.')
+    } finally {
+      setBusy(false)
     }
   }
   const details = [
@@ -83,6 +89,7 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
     <div className="drawrow">
       {r.spread.map((item, j) => (
         <button
+          disabled={busy}
           className={'draw ' + (i === j && flipped.includes(j) ? 'chosen' : '')}
           key={j}
           onClick={() => find(j)}
@@ -118,7 +125,7 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
           {view === 'story' ? 'Home' : view === 'share' ? 'Cards' : 'Recap'}
         </button>
         <div className="eyebrow">
-          {fiction ? 'Demo reading' : 'Your reading'} <span>✦</span> {duration(r.months)}
+          {fiction ? 'Demo reading' : 'Your reading'} <span>✦</span> {dateRange(r.now)}
         </div>
         {view === 'story' ? (
           <button className="link" onClick={setup}>
@@ -135,16 +142,6 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
           <h2>
             Your coding <em>rituals</em>
           </h2>
-          {fiction && (
-            <div className="demoTime">
-              <span>Sample data</span>
-              {periods.map((m) => (
-                <button key={m} onClick={() => changeDemo(m)} aria-pressed={r.months === m}>
-                  {m}m
-                </button>
-              ))}
-            </div>
-          )}
           <div className="reportPanel">
             <div className="analyticsTabs">
               {(['stats', 'badges', 'coverage'] as const).map((k, j) => (
@@ -334,14 +331,20 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
           <h2>
             Keep your <em>fortune.</em>
           </h2>
-          <p className="hint">Select your favorite card, or save the full spread.</p>
+          <p className="hint">
+            Watch each card flip to reveal its meaning, or save a still image for printing.
+          </p>
           {drawButtons}
           <div className="share-buttons">
-            <button className="primary" onClick={() => download(false)}>
+            <button className="primary" disabled={busy} onClick={() => download('gif')}>
+              <Film size={18} />
+              Save animated GIF
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => download(i)}>
               <Download size={18} />
               Save {role.title.toLowerCase()} card
             </button>
-            <button className="secondary" onClick={() => download(true)}>
+            <button className="secondary" disabled={busy} onClick={() => download('spread')}>
               <Layers size={18} />
               Save full spread
             </button>
@@ -385,7 +388,7 @@ export function Results({ r, fiction, view, setPage, home, setup, changeDemo }: 
           </div>
           {remix}
           <p className="small mt-5">
-            PNG · 1080 × 1920 card or 1800 × 1200 spread
+            GIF · 1200 × 800 &nbsp; · &nbsp; PNG · 1080 × 1920 card or 1800 × 1200 spread
             <br />
             Remix changes the jokes and fortunes. Your stats and cards stay the same.
           </p>

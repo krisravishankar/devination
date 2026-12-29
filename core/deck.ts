@@ -113,6 +113,3 @@ export const deck = Object.keys(cards) as CardId[]
 export const services = { claude: 'Claude Code', copilot: 'GitHub Copilot', codex: 'Codex' }
 export type Service = keyof typeof services
 export const sources = Object.keys(services) as Service[]
-export const periods = [1, 3, 6, 12] as const
-export type Period = (typeof periods)[number]
-export const duration = (months: number) => months + ' month' + (months === 1 ? '' : 's')

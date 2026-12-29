@@ -1,6 +1,6 @@
 {
   "name": "devination",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "A private tarot reading for your coding sessions",
   "type": "module",
   "private": true,
@@ -22,6 +22,7 @@
     "@fontsource/cormorant-garamond": "^6.0.1",
     "@lobehub/icons-static-svg": "^1.107.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "gifenc": "^1.0.3",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",

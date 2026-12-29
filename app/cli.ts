@@ -5,7 +5,6 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { scan } from './scan'
-import { periods, type Period } from '../core/deck'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 const web = () => readFileSync(join(__dirname, 'Devination.html'), 'utf8')
@@ -66,7 +65,6 @@ function serve() {
       }
       const parsed = z
         .object({
-          months: z.union([z.literal(1), z.literal(3), z.literal(6), z.literal(12)]),
           selected: z
             .array(z.enum(['claude', 'codex', 'copilot']))
             .min(1)
@@ -77,13 +75,7 @@ function serve() {
       if (!parsed.success) return fail(400)
       const aborter = new AbortController()
       res.on('close', () => aborter.abort())
-      const data = await scan(
-        parsed.data.months,
-        [...new Set(parsed.data.selected)],
-        Date.now(),
-        undefined,
-        aborter.signal,
-      )
+      const data = await scan([...new Set(parsed.data.selected)], Date.now(), undefined, aborter.signal)
       renew()
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(data))
@@ -97,27 +89,24 @@ function serve() {
     const address = server.address()
     if (!address || typeof address === 'string') throw Error('Cannot open local reading')
     origin = 'http://127.0.0.1:' + address.port
-    const m = Number(argv.find((v) => v.startsWith('--months='))?.split('=')[1]) as Period
-    const url = origin + path + (periods.includes(m) ? '#read-' + m : '')
+    const url = origin + path + (argv.includes('--read') ? '#read' : '')
     console.log(url)
     browse(url)
     renew()
   })
 }
 async function mcp() {
-  const mcp = new McpServer({ name: 'devination', version: '1.3.1' })
+  const mcp = new McpServer({ name: 'devination', version: '1.4.0' })
   mcp.registerTool(
     'open_devination',
     {
       description:
-        'Open a private local developer tarot reading in the browser. The user chooses sources and confirms there. No transcripts or reading data are returned.',
-      inputSchema: {
-        months: z.union([z.literal(1), z.literal(3), z.literal(6), z.literal(12)]).default(3),
-      },
+        'Open a private year-to-date developer tarot reading in the browser. The user chooses sources and confirms there. No transcripts or reading data are returned.',
+      inputSchema: {},
     },
-    async ({ months }) => {
+    async () => {
       const url = await new Promise<string>((resolve, reject) => {
-        const child = spawn(process.execPath, [process.argv[1], '--months=' + months], {
+        const child = spawn(process.execPath, [process.argv[1], '--read'], {
           stdio: ['ignore', 'pipe', 'ignore'],
           detached: true,
         })

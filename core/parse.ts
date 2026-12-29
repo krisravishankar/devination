@@ -183,6 +183,7 @@ export async function readFiles(files: File[], allow: Service[], signal?: AbortS
   const turns: Turn[] = []
   let bad = 0,
     unknown = 0
+  let lastYield = performance.now()
   for (const [idx, f] of files.entries()) {
     signal?.throwIfAborted()
     if (!/\.(jsonl|json)$/i.test(f.name)) {
@@ -204,6 +205,11 @@ export async function readFiles(files: File[], allow: Service[], signal?: AbortS
         const lines = (buf + value).split('\n')
         buf = lines.pop()!
         for (const l of lines) reader.read(l)
+        // Give the status timer and Cancel button time to run during large imports.
+        if (performance.now() - lastYield > 50) {
+          await new Promise((resolve) => setTimeout(resolve, 0))
+          lastYield = performance.now()
+        }
       }
       reader.read(buf)
     }

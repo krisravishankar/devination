@@ -5,9 +5,9 @@ import { mkdir, mkdtemp, writeFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Reader, turn } from '../core/parse'
-import { demo, reading, startAt } from '../core/reading'
+import { dateRange, demo, reading, startAt } from '../core/reading'
 import { composeEdition, fortunes } from '../core/fortunes'
-import { sources, periods, deck, cards } from '../core/deck'
+import { sources, deck, cards } from '../core/deck'
 import { scan } from '../app/scan'
 
 const now = +new Date(2026, 11, 29, 16)
@@ -98,7 +98,7 @@ test('structured VS Code export and malformed or missing dates', () => {
 })
 test('dedupes duplicate files but keeps repeats across hosts and never emits source text', () => {
   const all = [...parse(codex), ...parse(claude), ...parse(copilot), ...parse(codex)]
-  const result = reading(all, 3, sources, now)
+  const result = reading(all, sources, now)
   assert.equal(result.summary.n, 3)
   assert.equal(result.summary.council, 1)
   assert.deepEqual(result.counts, [0, 3])
@@ -107,30 +107,31 @@ test('dedupes duplicate files but keeps repeats across hosts and never emits sou
     JSON.stringify(result),
     /PRIVATE_CODE|alice|project-X|repo-private|private_file|finger|secret.tsx/,
   )
-  assert.equal(reading(all, 1, ['claude'], now).summary.n, 1)
+  assert.equal(reading(all, ['claude'], now).summary.n, 1)
 })
-test('periods clamp month ends, reject future events and filter by prompt timestamp', () => {
-  const march = +new Date(2024, 2, 31, 12)
-  assert.equal(startAt(march, 1), +new Date(2024, 1, 29, 12))
-  for (const m of periods) {
-    const from = startAt(now, m),
-      a = [from - 1, from, now, now + 1].map((t) => turn('claude', '1', t, 'Test the page'))
-    assert.deepEqual(reading(a, m, ['claude'], now).counts, [1, 1])
+test('readings start at local January 1 midnight and end at the current instant', () => {
+  for (const end of [now, +new Date(2024, 1, 29, 12), +new Date(2027, 0, 1, 0, 0, 5)]) {
+    const from = +new Date(new Date(end).getFullYear(), 0, 1)
+    assert.equal(startAt(end), from)
+    const events = [from - 1, from, end, end + 1].map((t) => turn('claude', '1', t, 'Test the page'))
+    assert.deepEqual(reading(events, ['claude'], end).counts, [1, 1])
   }
+  assert.equal(dateRange(now), 'Jan 1 – Dec 29, 2026')
+  assert.ok(demo(+new Date(2027, 0, 1)).summary.n > 0)
 })
 test('actual signals, sparse sessions, reproducible scoring and full demo', () => {
   const when = +new Date(2026, 11, 27, 23)
-  const r = reading([turn('codex', 'a', when, 'Please keep going')], 1, ['codex'], now)
+  const r = reading([turn('codex', 'a', when, 'Please keep going')], ['codex'], now)
   assert.equal(r.spread[1].id, 'hermit')
   assert.equal(
-    reading([turn('codex', 'b', when, 'Please investigate this bug')], 1, ['codex'], now).spread[1].id,
+    reading([turn('codex', 'b', when, 'Please investigate this bug')], ['codex'], now).spread[1].id,
     'tower',
   )
-  assert.equal(reading([], 12, sources, now).summary.n, 0)
+  assert.equal(reading([], sources, now).summary.n, 0)
   assert.equal(deck.length, 12)
-  for (const m of periods) {
-    const a = demo(m, sources, now)
-    assert.deepEqual(a, demo(m, sources, now))
+  for (const date of [now, +new Date(2026, 3, 20)]) {
+    const a = demo(date)
+    assert.deepEqual(a, demo(date))
     assert.equal(a.badges.length, 20)
     assert.ok(a.spread.every((x) => deck.includes(x.id)))
     assert.equal(a.spread[1].id, 'hermit')
@@ -154,8 +155,8 @@ test('local scan respects selected sources and ignores unrelated logs and symlin
     await writeFile(join(tmp, name + '.jsonl'), lines.map((x) => JSON.stringify(x)).join('\n'))
   }
   await symlink(join(tmp, 'claude/chat.jsonl'), join(tmp, 'codex/rollout-alias.jsonl'))
-  assert.equal((await scan(12, sources, now, roots)).summary.n, 3)
-  assert.equal((await scan(3, ['copilot'], now, roots)).summary.n, 1)
+  assert.equal((await scan(sources, now, roots)).summary.n, 3)
+  assert.equal((await scan(['copilot'], now, roots)).summary.n, 1)
 })
 
 test('print facts reflect filtered history and never echo prompt content', () => {
@@ -165,7 +166,7 @@ test('print facts reflect filtered history and never echo prompt content', () =>
     turn('codex', 'a', midnight + 1000, 'One more'),
     turn('claude', 'b', midnight + 2000, confidential),
   ]
-  const full = reading(events, 1, sources, now).summary
+  const full = reading(events, sources, now).summary
   assert.equal('active' in full, false)
   const facts = printFacts(full)
   assert.equal(facts.length, 3)
@@ -173,24 +174,24 @@ test('print facts reflect filtered history and never echo prompt content', () =>
   assert.match(facts[1].detail, /3 prompts/)
   assert.match(facts[2].detail, /1 prompt sent to multiple AIs/)
   assert.doesNotMatch(JSON.stringify(facts), /PRIVATE_CODE|alice|active days/i)
-  const solo = printFacts(reading(events, 1, ['claude'], now).summary)
+  const solo = printFacts(reading(events, ['claude'], now).summary)
   assert.equal(solo.length, 3)
   assert.ok(!solo.some((f) => f.title === 'The council'))
   assert.equal(solo[0].title, 'One and done')
-  assert.deepEqual(printFacts(reading([], 1, sources, now).summary), [])
+  assert.deepEqual(printFacts(reading([], sources, now).summary), [])
 })
 
 test('even identical halves, missing halves and tiny histories produce three different cards', () => {
-  const first = turn('claude', 'day1', +new Date(2026, 11, 4, 23), 'Debug this issue')
+  const first = turn('claude', 'day1', +new Date(2026, 1, 4, 23), 'Debug this issue')
   const last = turn('claude', 'day2', +new Date(2026, 11, 28, 23), 'Debug this issue')
   for (const events of [[first, last], [first], [last], []]) {
-    const r = reading(events, 1, sources, now)
+    const r = reading(events, sources, now)
     assert.equal(new Set(r.spread.map((x) => x.id)).size, 3)
     if (events.length) assert.equal(r.spread[events.includes(last) ? 1 : 0].id, 'tower')
   }
 })
 test('badges reflect only the selected history', () => {
-  const empty = reading([], 1, sources, now)
+  const empty = reading([], sources, now)
   assert.ok(empty.badges.every((badge) => !badge.earned))
   const events = Array.from({ length: 100 }, (_, i) => {
     const time = +new Date(2026, 10, 1 + (i % 10), 23, 0, i)
@@ -201,18 +202,18 @@ test('badges reflect only the selected history', () => {
           'detail '.repeat(200)
     return turn(i < 25 ? 'codex' : sources[i % 3], i < 25 ? 'thread' : String(i), time, msg)
   })
-  const perfect = reading(events, 3, sources, now)
+  const perfect = reading(events, sources, now)
   assert.equal(perfect.badges.length, 20)
   assert.ok(perfect.badges.every((b) => b.earned))
-  assert.deepEqual(reading(events, 1, sources, now).badges, empty.badges)
-  assert.ok(reading(events, 3, ['codex'], now).badges.some((badge) => !badge.earned))
+  assert.deepEqual(reading(events, sources, +new Date(2027, 0, 1)).badges, empty.badges)
+  assert.ok(reading(events, ['codex'], now).badges.some((badge) => !badge.earned))
 })
 test('mixing changes the three quotes and quips, never the facts or underlying card scores', () => {
   const all = deck.flatMap((id) => [cards[id][6], ...fortunes[id]])
   assert.equal(all.length, 72)
   assert.equal(new Set(all).size, 72)
-  for (const m of periods) {
-    const r = demo(m, sources, now)
+  for (const date of [now, +new Date(2026, 3, 20)]) {
+    const r = demo(date)
     const original = structuredClone(r)
     let before = composeEdition(r)
     for (let pass = 0; pass < 12; pass++) {

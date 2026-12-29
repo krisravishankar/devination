@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
 import { Reader, type Turn } from '../core/parse'
 import { reading } from '../core/reading'
-import type { Period, Service } from '../core/deck'
+import type { Service } from '../core/deck'
 export function locations(home = homedir()) {
   const codex = process.env.CODEX_HOME || join(home, '.codex')
   return {
@@ -15,7 +15,6 @@ export function locations(home = homedir()) {
   }
 }
 export async function scan(
-  months: Period,
   selected: Service[],
   now = Date.now(),
   roots = locations(),
@@ -65,5 +64,5 @@ export async function scan(
     }
   }
   for (const source of selected) for (const dir of roots[source]) await walk(source, dir)
-  return reading(turns, months, selected, now, bad, unknown)
+  return reading(turns, selected, now, bad, unknown)
 }

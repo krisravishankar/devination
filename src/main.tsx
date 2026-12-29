@@ -23,17 +23,7 @@ import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500-italic.css'
 import '@fontsource/cormorant-garamond/latin-600.css'
 import '@fontsource/cinzel/latin-600.css'
-import {
-  cards,
-  deck,
-  duration,
-  periods,
-  services,
-  sources,
-  type CardId,
-  type Period,
-  type Service,
-} from '../core/deck'
+import { cards, deck, services, sources, type CardId, type Service } from '../core/deck'
 import { demo, reading, type Reading } from '../core/reading'
 import { readFiles } from '../core/parse'
 import { Fan, Icon, Logo, Ornament, Sky, Tarot } from './visuals'
@@ -41,13 +31,12 @@ import { fortune } from '../core/fortunes'
 import { Results } from './results'
 import './style.css'
 const local = !!document.querySelector('meta[name="devination"]')
-const initial = Number(location.hash.slice(6)) as Period
 type Panel = 'how' | 'deck' | 'setup' | 'install' | 'menu' | 'detail'
 const guide = [
   [
     FolderOpen,
     'Choose your history',
-    'Pick 1, 3, 6 or 12 months of Claude Code, GitHub Copilot CLI or Codex sessions. Use the local plugin or choose files yourself.',
+    'Choose Claude Code, GitHub Copilot CLI or Codex. Your reading covers January 1 through today.',
   ],
   [
     ShieldCheck,
@@ -157,7 +146,7 @@ function Install() {
         </li>
         <li>
           Restart {host === 'copilot' ? 'Copilot CLI' : services[host]} and ask{' '}
-          <em>“Use Devination to read my last 3 months.”</em> Confirm the sources in your browser.
+          <em>“Use Devination to read my year so far.”</em> Confirm the sources in your browser.
         </li>
       </ol>
       <a
@@ -219,10 +208,40 @@ function Detail({ id, setId, back }: { id: CardId; setId: (v: CardId) => void; b
     </>
   )
 }
+const statusLines = [
+  'Looking for patterns in your sessions',
+  'Counting the prompts behind the magic',
+  'Checking for signs of midnight debugging',
+  'Tracing your longest coding streak',
+  'Sorting short spells from epic prompts',
+  'Looking for the tools you reach for most',
+  'Consulting the council of assistants',
+  'Following the trail of failing tests',
+  'Counting your trips back to the same thread',
+  'Checking whether the Hermit is still online',
+  'Looking for the hour you hit your stride',
+  'Reading between the lines of your prompts',
+  'Checking the stars for signs of a refactor',
+  'Tracing your release rituals',
+  'Looking for those “one more thing” moments',
+  'Checking which badges you’ve unlocked',
+  'Finding clues in your debugging habits',
+  'Comparing your early and recent sessions',
+  'Shuffling the developer tarot deck',
+  'Looking for a glimpse of your next commit',
+]
+function ReadingStatus({ demo }: { demo: boolean }) {
+  const [index, setIndex] = useState(0)
+  useEffect(() => {
+    if (demo) return
+    const timer = window.setInterval(() => setIndex((n) => (n + 1) % statusLines.length), 2600)
+    return () => window.clearInterval(timer)
+  }, [demo])
+  return <p role="status">{demo ? 'Dealing a sample reading' : statusLines[index]}</p>
+}
 function App() {
-  const [panel, setPanel] = useState<Panel | null>(local && periods.includes(initial) ? 'setup' : null)
+  const [panel, setPanel] = useState<Panel | null>(local && location.hash === '#read' ? 'setup' : null)
   const [id, setId] = useState<CardId>('hermit')
-  const [months, setMonths] = useState<Period>(periods.includes(initial) ? initial : 3)
   const [selected, setSelected] = useState<Service[]>(sources)
   const [mode, setMode] = useState<'local' | 'files'>(local ? 'local' : 'files')
   const [error, setError] = useState('')
@@ -255,7 +274,7 @@ function App() {
     setView(p)
     window.scrollTo(0, 0)
   }
-  async function start(example = false, period = months) {
+  async function start(example = false) {
     running.current?.abort()
     const controller = (running.current = new AbortController())
     const key = ++generation.current
@@ -269,16 +288,16 @@ function App() {
     )
     try {
       let res: Reading
-      if (example) res = demo(period)
+      if (example) res = demo()
       else if (mode === 'files') {
         const parsed = await readFiles(files, selected, controller.signal)
-        res = reading(parsed.turns, period, selected, Date.now(), parsed.bad, parsed.unknown)
+        res = reading(parsed.turns, selected, Date.now(), parsed.bad, parsed.unknown)
       } else {
         const r = await fetch('reading', {
           signal: controller.signal,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ months: period, selected }),
+          body: JSON.stringify({ selected }),
         })
         if (!r.ok) throw Error('unavailable')
         res = await r.json()
@@ -287,7 +306,7 @@ function App() {
       if (generation.current !== key) return
       if (!res.summary.n) {
         setError(
-          'No dated prompts found for this period. Try a longer range, check your sources or choose session files.' +
+          'No dated prompts found since January 1. Check your sources or choose session files from this year.' +
             (res.bad + res.unknown
               ? ' Skipped ' + (res.bad + res.unknown) + ' unrecognized files or records.'
               : ''),
@@ -342,7 +361,7 @@ function App() {
             <Logo size={74} />
           </div>
           <h2 role="status">Reading the stars…</h2>
-          <p>{fiction ? 'Dealing a sample reading' : 'Looking for patterns in your sessions'}</p>
+          <ReadingStatus demo={fiction} />
           <button className="link mt-8" onClick={home}>
             Cancel
           </button>
@@ -356,10 +375,6 @@ function App() {
             setPage={setPage}
             home={home}
             setup={() => show('setup')}
-            changeDemo={(m) => {
-              setMonths(m)
-              start(true, m)
-            }}
           />
         </motion.div>
       ) : (
@@ -440,21 +455,7 @@ function App() {
             <div className="setup">
               <Ornament />
               <h2>Get your reading</h2>
-              <h4>Look back over</h4>
-              <div className="tabs">
-                {periods.map((m) => (
-                  <button
-                    key={m}
-                    aria-pressed={m === months}
-                    onClick={() => {
-                      setMonths(m)
-                      setError('')
-                    }}
-                  >
-                    {duration(m)}
-                  </button>
-                ))}
-              </div>
+              <p className="hint">January 1, {new Date().getFullYear()} – Today</p>
               <h4>Include activity from</h4>
               <div className="options">
                 {sources.map((s) => (

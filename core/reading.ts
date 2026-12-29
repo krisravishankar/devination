@@ -1,12 +1,11 @@
-import { deck, services, sources, type CardId, type Period, type Service } from './deck'
+import { deck, services, sources, type CardId, type Service } from './deck'
 import { turn, type Task, type Turn } from './parse'
-export function startAt(end: number, months: Period) {
-  const date = new Date(end)
-  const day = date.getDate()
-  date.setDate(1)
-  date.setMonth(date.getMonth() - months)
-  date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()))
-  return +date
+export function startAt(end: number) {
+  return +new Date(new Date(end).getFullYear(), 0, 1)
+}
+export function dateRange(end: number) {
+  const today = new Date(end)
+  return 'Jan 1 – ' + today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 function day(at: number) {
   const d = new Date(at)
@@ -161,15 +160,8 @@ function badges(s: Stats) {
   ]
   return v.map(([name, rule, earned]) => ({ name, rule, earned }))
 }
-export function reading(
-  raw: Turn[],
-  months: Period,
-  selected: Service[],
-  now = Date.now(),
-  bad = 0,
-  unknown = 0,
-) {
-  const from = startAt(now, months),
+export function reading(raw: Turn[], selected: Service[], now = Date.now(), bad = 0, unknown = 0) {
+  const from = startAt(now),
     mid = Math.floor((from + now) / 2)
   const seen = new Set<string>()
   const turns = raw
@@ -226,7 +218,6 @@ export function reading(
     },
   ]
   return {
-    months,
     from,
     mid,
     now,
@@ -240,9 +231,9 @@ export function reading(
   }
 }
 export type Reading = ReturnType<typeof reading>
-export function demo(months: Period, selected: Service[] = sources, now = Date.now()) {
+export function demo(now = Date.now()) {
   const turns: Turn[] = []
-  const from = startAt(now, months)
+  const from = startAt(now)
   const assistants: Service[] = ['copilot', 'claude', 'codex', 'claude', 'codex', 'codex', 'claude']
   const phrases = [
     'Please debug this TypeScript problem',
@@ -273,6 +264,13 @@ export function demo(months: Period, selected: Service[] = sources, now = Date.n
       turns.push(turn(service, String(i), +when + j * 59000, msg))
     }
   }
-  return reading(turns, months, selected, now)
+  // The first two days of January have no full sample days yet.
+  if (!turns.length) {
+    phrases.forEach((msg, i) => {
+      const at = from + Math.floor(((now - from) * i) / phrases.length)
+      turns.push(turn(assistants[i % assistants.length], String(i), at, msg))
+    })
+  }
+  return reading(turns, sources, now)
 }
 export const serviceLabel = (s: Service) => services[s]
